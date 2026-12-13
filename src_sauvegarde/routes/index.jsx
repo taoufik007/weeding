@@ -1,0 +1,36 @@
+import { createFileRoute } from "@tanstack/react-router";
+import SiteHeader from "@/components/site/SiteHeader";
+import SiteFooter from "@/components/site/SiteFooter";
+import HeroSection from "@/components/landing/HeroSection";
+import StepsSection from "@/components/landing/StepsSection";
+import TemplatesSection from "@/components/landing/TemplatesSection";
+import FeaturesSection from "@/components/landing/FeaturesSection";
+
+export const Route = createFileRoute("/")({
+  head: () => ({
+    meta: [
+      { title: "Noces — Créez votre faire-part de mariage et suivez vos invités" },
+      {
+        name: "description",
+        content:
+          "Modèles de faire-part élégants, personnalisation en direct, collecte des adresses et suivi des réponses. Un lien unique pour vos invités, un tableau de bord pour vous.",
+      },
+    ],
+  }),
+  component: LandingPage,
+});
+
+function LandingPage() {
+  return (
+    <div className="min-h-screen bg-background">
+      <SiteHeader />
+      <main>
+        <HeroSection />
+        <StepsSection />
+        <TemplatesSection />
+        <FeaturesSection />
+      </main>
+      <SiteFooter />
+    </div>
+  );
+}

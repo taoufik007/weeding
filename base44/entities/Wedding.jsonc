@@ -1,0 +1,165 @@
+{
+  "name": "Wedding",
+  "type": "object",
+  "properties": {
+    "partner_one": {
+      "type": "string",
+      "description": "Pr\u00e9nom du premier mari\u00e9"
+    },
+    "partner_two": {
+      "type": "string",
+      "description": "Pr\u00e9nom du second mari\u00e9"
+    },
+    "wedding_date": {
+      "type": "string",
+      "format": "date"
+    },
+    "ceremony_time": {
+      "type": "string"
+    },
+    "venue_name": {
+      "type": "string"
+    },
+    "venue_city": {
+      "type": "string"
+    },
+    "venue_address": {
+      "type": "string"
+    },
+    "invitation_title": {
+      "type": "string"
+    },
+    "welcome_message": {
+      "type": "string"
+    },
+    "closing_message": {
+      "type": "string"
+    },
+    "schedule": {
+      "type": "array",
+      "description": "Programme de la journ\u00e9e : moments, horaires et descriptions",
+      "items": {
+        "type": "object",
+        "properties": {
+          "time": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "dress_code": {
+      "type": "string"
+    },
+    "dress_code_note": {
+      "type": "string"
+    },
+    "cover_image": {
+      "type": "string"
+    },
+    "template_id": {
+      "type": "string"
+    },
+    "theme": {
+      "type": "object"
+    },
+    "send_mode": {
+      "type": "string",
+      "enum": [
+        "digital",
+        "postal",
+        "both"
+      ],
+      "enumColors": [
+        "blue",
+        "purple",
+        "green"
+      ],
+      "default": "digital"
+    },
+    "physical_format": {
+      "type": "string"
+    },
+    "physical_paper": {
+      "type": "string"
+    },
+    "physical_finish": {
+      "type": "string"
+    },
+    "physical_quantity": {
+      "type": "number"
+    },
+    "rsvp_deadline": {
+      "type": "string",
+      "format": "date"
+    },
+    "slug": {
+      "type": "string",
+      "description": "Identifiant du lien public de l'invitation"
+    },
+    "is_published": {
+      "type": "boolean",
+      "default": true
+    }
+  },
+  "required": [
+    "partner_one",
+    "partner_two",
+    "slug"
+  ],
+  "rls": {
+    "read": {
+      "$or": [
+        {
+          "created_by_id": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    },
+    "create": {
+      "$or": [
+        {
+          "created_by_id": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    },
+    "update": {
+      "$or": [
+        {
+          "created_by_id": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    },
+    "delete": {
+      "$or": [
+        {
+          "created_by_id": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    }
+  }
+}

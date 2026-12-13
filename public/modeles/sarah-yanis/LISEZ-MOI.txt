@@ -1,0 +1,57 @@
+INVITATION SARAH & YANIS — mode d'emploi
+=========================================
+
+Contenu du dossier
+------------------
+  index.html     la page de l'invitation
+  style.css      la mise en forme
+  script.js      les animations, la musique, le compte à rebours,
+                 la photo à gratter et le formulaire
+  config.js      LES RÉGLAGES À MODIFIER (voir ci-dessous)
+  images/        le fond de la carte et l'enveloppe
+
+Pour la voir
+------------
+Double-cliquez sur index.html : elle s'ouvre dans votre navigateur.
+Elle est conçue pour le téléphone et s'adapte à la taille de l'écran.
+(Les polices sont chargées depuis Google Fonts : une connexion internet
+est nécessaire pour les voir correctement.)
+
+1. Ajouter la photo des mariés (photo à gratter)
+------------------------------------------------
+Placez votre photo dans le dossier images/ sous le nom exact :
+    photo-maries.jpg
+Format conseillé : vertical, environ 900 × 1170 pixels.
+
+2. Régler la date limite de réponse, la couleur, la musique
+-----------------------------------------------------------
+Ouvrez config.js avec un éditeur de texte (Bloc-notes, TextEdit…)
+et modifiez les valeurs entre guillemets :
+    dateReponse : la date limite affichée (ex. '1er mai 2027')
+    mariage     : date et heure du mariage, pour le compte à rebours
+    or          : la couleur dorée
+    petales     : nombre de pétales qui tombent (0 = aucun)
+    musique     : true (avec musique) ou false (sans)
+    volume      : de 0 à 1
+
+3. Recevoir les réponses du formulaire
+--------------------------------------
+Par défaut, le formulaire affiche un remerciement mais N'ENVOIE RIEN.
+Pour recevoir les réponses, créez un formulaire gratuit sur un service
+comme Formspree (formspree.io), copiez l'adresse qu'il vous donne
+(du type https://formspree.io/f/abcdwxyz) et collez-la dans config.js :
+    adresseReponses: 'https://formspree.io/f/abcdwxyz',
+Chaque réponse vous sera alors envoyée (nom, présence, nombre de
+personnes, régime, message).
+
+4. Mettre l'invitation en ligne
+-------------------------------
+Déposez le dossier entier sur un hébergement de pages web
+(par exemple Netlify Drop : glissez le dossier sur app.netlify.com/drop,
+ou GitHub Pages). Vous obtenez un lien à envoyer à vos invités.
+
+La musique
+----------
+C'est le canon de Pachelbel (domaine public), joué en boîte à musique
+directement par le navigateur : aucun fichier audio. Elle démarre quand
+l'invité touche le sceau. Un bouton en haut à droite permet de la couper.

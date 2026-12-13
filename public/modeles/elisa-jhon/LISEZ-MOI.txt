@@ -1,0 +1,61 @@
+INVITATION DE MARIAGE — mode d'emploi
+=====================================
+
+Contenu
+-------
+  index.html   la page de l'invitation
+  config.js    TOUS LES TEXTES ET RÉGLAGES (c'est le seul fichier à modifier)
+  style.css    la mise en forme (couleurs, tailles)
+  script.js    les animations, la musique, le compte à rebours, le formulaire
+  images/      enveloppe, sceau, rideaux, lustre, cadre, gramophone
+
+Pour la voir
+------------
+Double-cliquez sur index.html : elle s'ouvre dans votre navigateur.
+Elle est pensée pour le téléphone et s'adapte à la taille de l'écran.
+Une connexion internet est nécessaire pour les polices (Google Fonts).
+
+Modifier les textes
+-------------------
+Ouvrez config.js avec un éditeur de texte (Bloc-notes, TextEdit,
+VS Code…). Chaque texte est entre guillemets, par exemple :
+    prenoms: 'Elisa & Jhon',
+Changez seulement ce qui est entre les guillemets, enregistrez,
+puis rechargez la page. Vous y trouverez notamment :
+  - prenoms, sceau (les deux lettres gravées dans la cire)
+  - accroche, dateAffichee
+  - dateMariage : la date et l'heure exactes, pour le compte à rebours
+  - details : lieu, horaires, recherche Google Maps, événement d'agenda
+  - programme : la liste [heure, moment] du déroulé de la journée
+  - rsvp : tous les libellés du formulaire et les messages
+  - musique (true / false) et volume (de 0 à 1)
+Attention : si un texte contient une apostrophe, écrivez-la ’
+(comme dans les exemples) ou utilisez l'apostrophe typographique ’.
+
+Recevoir les réponses du formulaire
+-----------------------------------
+Par défaut, le formulaire affiche un remerciement mais N'ENVOIE RIEN.
+Créez un formulaire gratuit sur Formspree (formspree.io), copiez
+l'adresse donnée (https://formspree.io/f/xxxxxxx) et collez-la dans
+config.js, à la ligne :
+    adresseReponses: 'https://formspree.io/f/xxxxxxx'
+Vous recevrez nom, présence, téléphone, allergies, accompagnants,
+nombre de personnes, transport, hébergement et message.
+
+Mettre l'invitation en ligne
+----------------------------
+Glissez le dossier entier sur https://app.netlify.com/drop
+(ou GitHub Pages) : vous obtenez un lien à envoyer aux invités.
+
+Changer une image
+-----------------
+Remplacez le fichier dans images/ par un fichier du même nom et du
+même format. Les rideaux, le lustre et l'enveloppe sont découpés en
+calques : pour les changer, il faut des images découpées de la même
+façon (fond transparent).
+
+La musique
+----------
+Une valse douce jouée en boîte à musique directement par le navigateur
+(aucun fichier audio). Elle démarre à l'ouverture de l'enveloppe ;
+le gramophone et le bouton vert permettent de la couper.

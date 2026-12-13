@@ -1,0 +1,6 @@
+/* Aperçu dans un cadre 3/4 : actif seulement avec ?apercu dans l'adresse */
+.apercu .scroller { top: var(--crop); bottom: var(--crop); }
+.apercu .is-zoom .card, .apercu .is-open .card { transform: translateY(var(--crop)); }
+.apercu .env-hint { bottom: calc(var(--crop) + 20px); }
+.apercu .sound { top: calc(var(--crop) + 14px); }
+.apercu .sound { transform: scale(.7); transform-origin: 100% 50%; right: 8px; }

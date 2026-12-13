@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Sarah &amp; Yanis · 26.06.2027</title>
+<meta name="description" content="Invitation au mariage de Sarah et Yanis, le 26 juin 2027 au Domaine de Kerlann.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500;1,600&family=Lato:ital,wght@0,400;0,700;1,400&display=swap">
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="apercu.css">
+</head>
+<body>
+<main id="stage" aria-label="Invitation au mariage de Sarah et Yanis">
+
+  <!-- Contenu qui défile sous la couverture -->
+  <div id="scroller" class="scroller">
+
+    <!-- 1. Couverture -->
+    <section class="cover">
+      <img class="cover-bg" src="images/fond.jpg" alt="">
+      <div id="glow" class="glow" aria-hidden="true"></div>
+      <div class="cover-text">
+        <p class="t-small reveal" style="--d:0ms">Avec la bénédiction de leurs familles</p>
+        <h1 class="names">
+          <span class="name" style="--d:400ms">Sarah</span>
+          <span class="amp reveal" style="--d:1500ms">&amp;</span>
+          <span class="name" style="--d:1800ms">Yanis</span>
+        </h1>
+        <div class="date-row">
+          <span class="gold-line" aria-hidden="true"></span>
+          <span class="date reveal" style="--d:2900ms">26.06.2027</span>
+          <span class="gold-line" aria-hidden="true"></span>
+        </div>
+        <p class="t-caps reveal" style="--d:3200ms">Samedi · 15 h 30</p>
+        <p class="venue reveal" style="--d:3600ms">Domaine de Kerlann</p>
+        <p class="t-caps wide reveal" style="--d:3900ms">Carnac · Morbihan</p>
+        <span class="divider" aria-hidden="true"></span>
+        <p class="t-note reveal" style="--d:4400ms">Merci de confirmer votre présence avant le <span class="rsvp-date"></span></p>
+      </div>
+      <div class="scroll-cue reveal" style="--d:5200ms" aria-hidden="true">
+        <span>Faites défiler</span>
+        <svg class="cue" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#5b4330" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>
+      </div>
+    </section>
+
+    <!-- 2. Compte à rebours -->
+    <section class="block tone-a">
+      <svg class="ornament" aria-hidden="true" width="64" height="12" viewBox="0 0 64 12" fill="none" stroke="#b8955a" stroke-width="1"><path d="M0 6h24M40 6h24"/><path d="M32 1l5 5-5 5-5-5z"/></svg>
+      <h2>Le grand jour approche</h2>
+      <p class="sub">Samedi 26 juin 2027, 15 h 30</p>
+      <div id="countdown" class="countdown" role="timer">
+        <div class="cd"><span class="cd-v" id="cd-d">0</span><span class="cd-l" id="cd-dl">jours</span></div>
+        <div class="cd"><span class="cd-v" id="cd-h">00</span><span class="cd-l">heures</span></div>
+        <div class="cd"><span class="cd-v" id="cd-m">00</span><span class="cd-l">minutes</span></div>
+        <div class="cd"><span class="cd-v" id="cd-s">00</span><span class="cd-l">secondes</span></div>
+      </div>
+      <p id="cd-done" class="cd-done" hidden>C'est le grand jour !</p>
+    </section>
+
+    <!-- 3. Photo à gratter -->
+    <section class="block tone-b">
+      <svg class="ornament" aria-hidden="true" width="64" height="12" viewBox="0 0 64 12" fill="none" stroke="#b8955a" stroke-width="1"><path d="M0 6h24M40 6h24"/><path d="M32 1l5 5-5 5-5-5z"/></svg>
+      <h2>Un petit secret</h2>
+      <p class="sub">Grattez l'image du bout du doigt</p>
+      <div class="scratch-card">
+        <img id="couple" class="couple" src="images/photo-maries.jpg" alt="Sarah et Yanis">
+        <div id="couple-empty" class="couple-empty" hidden>Ajoutez images/photo-maries.jpg</div>
+        <canvas id="scratch" class="scratch" role="img" aria-label="Zone à gratter pour découvrir la photo des mariés"></canvas>
+      </div>
+      <button id="reveal-btn" type="button" class="link-btn">Afficher la photo sans gratter</button>
+    </section>
+
+    <!-- 4. Réponse (RSVP) -->
+    <section class="block tone-a">
+      <svg class="ornament" aria-hidden="true" width="64" height="12" viewBox="0 0 64 12" fill="none" stroke="#b8955a" stroke-width="1"><path d="M0 6h24M40 6h24"/><path d="M32 1l5 5-5 5-5-5z"/></svg>
+      <h2>Serez-vous des nôtres ?</h2>
+      <p class="sub">Merci de répondre avant le <span class="rsvp-date"></span></p>
+      <form id="rsvp" class="rsvp" novalidate>
+        <div class="row">
+          <label for="rsvp-name">Nom et prénom</label>
+          <input id="rsvp-name" name="nom" class="field" type="text" autocomplete="name">
+        </div>
+        <fieldset class="row">
+          <legend>Votre réponse</legend>
+          <label class="choice"><input type="radio" name="presence" value="oui"> Avec joie, je serai là</label>
+          <label class="choice"><input type="radio" name="presence" value="non"> Je ne pourrai pas venir</label>
+        </fieldset>
+        <div id="yes-fields" class="yes-fields" hidden>
+          <div class="row">
+            <label for="rsvp-count">Nombre de personnes</label>
+            <select id="rsvp-count" name="personnes" class="field">
+              <option value="1">1 personne</option>
+              <option value="2" selected>2 personnes</option>
+              <option value="3">3 personnes</option>
+              <option value="4">4 personnes</option>
+              <option value="5">5 personnes</option>
+            </select>
+          </div>
+          <div class="row">
+            <label for="rsvp-diet">Régime ou allergies</label>
+            <input id="rsvp-diet" name="regime" class="field" type="text" placeholder="Végétarien, sans gluten…">
+          </div>
+        </div>
+        <div class="row">
+          <label for="rsvp-msg">Un mot pour les mariés</label>
+          <textarea id="rsvp-msg" name="message" class="field"></textarea>
+        </div>
+        <p id="rsvp-err" class="err" role="alert" hidden></p>
+        <button type="submit" class="submit">Envoyer ma réponse</button>
+      </form>
+      <div id="thanks" class="thanks" role="status" hidden>
+        <p id="thanks-title" class="thanks-title"></p>
+        <p id="thanks-text" class="thanks-text"></p>
+        <button id="edit-answer" type="button" class="link-btn">Modifier ma réponse</button>
+      </div>
+    </section>
+
+    <!-- 5. Pied de page -->
+    <section class="block tone-c">
+      <p class="signature">Avec tout notre amour,<br>Sarah &amp; Yanis</p>
+      <button id="replay" type="button" class="pill">Revoir l'ouverture</button>
+    </section>
+  </div>
+
+  <!-- Enveloppe : deux portes qui s'ouvrent, sceau au centre -->
+  <div id="envelope" class="envelope">
+    <div class="door door-l"><img src="images/enveloppe.jpg" alt="Enveloppe fermée par un sceau de cire doré aux initiales S et Y"><span class="shade"></span></div>
+    <div class="door door-r"><img src="images/enveloppe.jpg" alt=""><span class="shade"></span></div>
+    <div class="halo" aria-hidden="true"></div>
+    <button id="seal" type="button" class="seal" aria-label="Ouvrir l'enveloppe"></button>
+    <div class="env-hint">
+      <span class="pill-hint">Touchez le sceau pour ouvrir</span>
+      <span class="pill-hint small">Activez le son pour la musique</span>
+    </div>
+  </div>
+
+  <!-- Pétales, éclats et scintillements -->
+  <canvas id="fx" class="fx" aria-hidden="true"></canvas>
+
+  <!-- Musique -->
+  <button id="sound" type="button" class="sound" aria-pressed="false" aria-label="Mettre la musique" hidden>
+    <svg class="ico-on" aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#5b4330" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="M16.5 8.5a5 5 0 0 1 0 7"/><path d="M19 6a8.5 8.5 0 0 1 0 12"/></svg>
+    <svg class="ico-off" aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#5b4330" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="M17 9l5 6M22 9l-5 6"/></svg>
+  </button>
+</main>
+<script src="config.js"></script>
+<script src="script.js"></script>
+<script src="apercu.js"></script>
+</body>
+</html>

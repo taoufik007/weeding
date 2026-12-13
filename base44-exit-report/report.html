@@ -1,0 +1,236 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta name="generator" content="base44-exit 0.1.1">
+<title>base44-app: what still depends on Base44</title>
+<style>
+:root {
+  color-scheme: light dark;
+  --page: #fff;
+  --ink: #000;
+  --ink-2: #55605b;
+  --rule: #d5dad7;
+  --fill: #f3f5f4;
+  --exit: #00794a;
+  --on-exit: #fff;
+  --warn: #fbb315;
+  --on-warn: #0b0b0b;
+  --sign: Bahnschrift, 'DIN Alternate', 'Franklin Gothic Medium', 'Nimbus Sans Narrow', sans-serif-condensed, sans-serif;
+  --text: system-ui, -apple-system, 'Segoe UI', Roboto, 'Noto Sans', Arial, sans-serif;
+  --mono: ui-monospace, 'Cascadia Code', 'Source Code Pro', Menlo, Consolas, 'DejaVu Sans Mono', monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root { --page: #121514; --ink: #f2f4f3; --ink-2: #a4ada8; --rule: #2d3431; --fill: #1a1f1d; --exit: #3fcf8e; --on-exit: #0b0b0b; }
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+body { margin: 0; background: var(--page); color: var(--ink); font: 1rem/1.55 var(--text); }
+.sheet { max-width: 72rem; margin: 0 auto; padding: 3.5rem 1.5rem 5rem; }
+h1, h2, h3, .counts b, .steps li::before { font-family: var(--sign); font-weight: 700; }
+h1 { margin: 0; font-size: clamp(2.5rem, 6vw, 4rem); line-height: 1.02; overflow-wrap: anywhere; }
+h2 { margin: 4rem 0 1rem; font-size: 1.75rem; line-height: 1.15; }
+h3 { margin: 0; font-size: 1.1875rem; line-height: 1.25; }
+section > h3 { margin: 2.25rem 0 .75rem; }
+p { margin: 0 0 .75rem; max-width: 70ch; }
+a { color: var(--exit); text-underline-offset: .16em; }
+a:focus-visible, summary:focus-visible, .scroll:focus-visible { outline: 2px solid var(--exit); outline-offset: 3px; }
+code { font: .875em/1.4 var(--mono); background: var(--fill); padding: .1em .35em; border-radius: .25rem; overflow-wrap: anywhere; }
+.lede { margin: .9rem 0 .5rem; max-width: 52ch; font-size: 1.25rem; line-height: 1.4; }
+.fine { color: var(--ink-2); font-size: .875rem; }
+
+.counts { list-style: none; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 1.25rem 1.5rem; margin: 2.5rem 0 1rem; padding: 1.25rem 0 0; border-top: 2px solid var(--ink); }
+.counts b { display: block; font-size: 2.75rem; line-height: 1; }
+.counts span { display: block; margin-top: .35rem; font-weight: 600; }
+.counts small { display: block; color: var(--ink-2); font-size: .875rem; }
+
+nav ul { list-style: none; display: flex; flex-wrap: wrap; gap: .35rem 1.5rem; margin: 2rem 0 0; padding: 0; font-size: .9375rem; }
+
+.sides, .ledger li { display: grid; grid-template-columns: minmax(0, 5fr) 2.75rem minmax(0, 6fr); }
+.sides { padding: 1rem 0 .5rem; border-bottom: 2px solid var(--ink); font-size: .9375rem; font-weight: 600; }
+.sides span:last-child, .ledger .to { padding-left: 1.5rem; }
+.ledger, .watch, .steps { list-style: none; margin: 0; padding: 0; }
+.ledger .from, .ledger .to { padding-top: 1rem; padding-bottom: .5rem; border-bottom: 1px solid var(--rule); }
+.ledger .from { padding-right: 1.5rem; }
+.ledger p { margin: .2rem 0 .5rem; }
+.ledger .from p { color: var(--ink-2); font-size: .9375rem; }
+.way { display: grid; place-items: center; background: var(--exit); color: var(--on-exit); }
+.way::before { content: ""; width: .62rem; height: .62rem; border-top: .2rem solid; border-right: .2rem solid; transform: translateX(-.13rem) rotate(45deg); }
+.ledger li:last-child .way { border-radius: 0 0 .5rem .5rem; }
+.side { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+.watch { border-top: 2px solid var(--ink); }
+.watch li { display: grid; grid-template-columns: 9.5rem minmax(0, 1fr); gap: .5rem 1.5rem; padding: 1rem 0; border-bottom: 1px solid var(--rule); }
+.flag { display: flex; align-items: center; align-self: start; gap: .55rem; margin: 0; font-weight: 600; }
+.mark { flex: none; display: grid; place-items: center; width: 1.45rem; height: 1.45rem; border-radius: .3rem; font: 700 .9375rem/1 var(--text); }
+.warn .mark { background: var(--warn); color: var(--on-warn); }
+.info .mark { box-shadow: inset 0 0 0 .1rem var(--ink-2); color: var(--ink-2); }
+.watch p { margin: 0; }
+.watch .names, .calls dd { display: flex; flex-wrap: wrap; gap: .3rem .4rem; max-width: none; }
+.watch .names { margin-top: .6rem; }
+
+.steps { counter-reset: step; }
+.steps li { counter-increment: step; display: grid; grid-template-columns: 2.75rem minmax(0, 1fr); padding: .6rem 0; }
+.steps li::before { content: counter(step); grid-row: span 2; font-size: 1.75rem; line-height: 1.5; }
+.cmd { display: block; padding: .6rem .85rem; border-radius: .3rem; font-size: 1rem; white-space: pre; overflow-x: auto; overflow-wrap: normal; user-select: all; }
+.steps p { margin: .35rem 0 0; color: var(--ink-2); }
+.steps p::first-letter { text-transform: uppercase; }
+
+.scroll { overflow-x: auto; }
+.scroll + p { margin-top: 1rem; }
+td code, th code { overflow-wrap: normal; white-space: nowrap; }
+tbody th code { padding: 0; background: none; }
+table { width: 100%; border-collapse: collapse; font-size: .9375rem; }
+th, td { padding: .55rem 1.25rem .55rem 0; border-bottom: 1px solid var(--rule); font-weight: 400; text-align: left; vertical-align: top; }
+thead th { border-bottom: 2px solid var(--ink); font-weight: 600; white-space: nowrap; vertical-align: bottom; }
+th:last-child, td:last-child { padding-right: 0; }
+.num { text-align: right; font-variant-numeric: tabular-nums; }
+details > summary { padding: .25rem 0 .5rem; font-weight: 600; cursor: pointer; }
+.calls { margin: 0; border-top: 2px solid var(--ink); }
+.calls div { display: grid; grid-template-columns: 14rem minmax(0, 1fr); gap: .25rem 1.5rem; padding: .55rem 0; border-bottom: 1px solid var(--rule); }
+.calls dt { font-weight: 600; }
+.calls dd { margin: 0; }
+footer { margin-top: 5rem; padding-top: 1rem; border-top: 2px solid var(--ink); }
+
+@media (max-width: 46rem) {
+  .sheet { padding: 2rem 1rem 3rem; }
+  .counts { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .sides { display: none; }
+  .ledger { border-top: 2px solid var(--ink); }
+  .ledger li { grid-template-columns: minmax(0, 1fr); padding: 1rem 0; border-bottom: 1px solid var(--rule); }
+  .ledger .from, .ledger .to { padding: 0; border: 0; }
+  .ledger .way, .ledger li:last-child .way { width: 2.25rem; height: 2.25rem; margin: .6rem 0 .75rem; border-radius: .45rem; }
+  .ledger .way::before { transform: translateY(-.13rem) rotate(135deg); }
+  .side { position: static; display: block; width: auto; height: auto; overflow: visible; clip-path: none; white-space: normal; color: var(--ink-2); font-size: .8125rem; }
+  .watch li, .calls div { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 26rem) {
+  .counts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media print {
+  :root { --page: #fff; --ink: #000; --ink-2: #333; --rule: #999; --fill: #fff; --exit: #000; --on-exit: #000; }
+  body { font-size: 10pt; }
+  .sheet { max-width: none; padding: 0; }
+  nav, summary { display: none; }
+  .scroll { overflow: visible; }
+  .way { background: none; }
+  .warn .mark, .info .mark { background: none; box-shadow: inset 0 0 0 1pt #000; color: #000; }
+  code { padding: 0; }
+  h2 { margin-top: 2.5rem; }
+  h2, h3, thead { break-after: avoid; }
+  tr, li { break-inside: avoid; }
+  a { color: inherit; }
+  a[href^="http"]::after { content: " (" attr(href) ")"; font-size: 8pt; overflow-wrap: anywhere; }
+}
+</style>
+</head>
+<body>
+<div class="sheet">
+<header>
+<h1>base44-app</h1>
+<p class="lede">What this app still depends on Base44 for, and what takes the place of each part on a stack you own.</p>
+<p class="fine">Scanned on 11 December 2026 by base44-exit 0.1.1. Everything in this report was read from the exported code: counts and names, never a record.</p>
+<ul class="counts">
+<li><b>3</b> <span>Entities</span> <small>40 fields</small></li>
+<li><b>0</b> <span>Backend functions</span></li>
+<li><b>0</b> <span>Automations</span></li>
+<li><b>0</b> <span>Agents</span></li>
+<li><b>0</b> <span>Pages</span></li>
+<li><b>104</b> <span>Components</span> <small>8,422 lines</small></li>
+</ul>
+<p class="fine">The entity list was read from the entity files. The app uses version <code>^0.8.65</code> of the Base44 SDK.</p>
+</header>
+<nav aria-label="Sections of this report">
+<ul><li><a href="#services">What still runs on Base44</a></li><li><a href="#watch">What to watch</a></li><li><a href="#next">Next steps</a></li><li><a href="#entities">Entities</a></li><li><a href="#pages">Pages</a></li><li><a href="#addresses">Base44 addresses in the code</a></li></ul>
+</nav>
+<main>
+<section id="services">
+<h2>What still runs on Base44</h2>
+<p>Each row is something the app relies on Base44 for today, next to what does that job once the app runs on your own stack.</p>
+<div class="sides" aria-hidden="true"><span>On Base44 today</span><span></span><span>On your own stack</span></div>
+<ul class="ledger">
+<li>
+<div class="from"><span class="side">On Base44 today</span><h3>Database (entities)</h3><p>3 entities; 24 calls in 11 files</p></div>
+<div class="way"></div>
+<div class="to"><span class="side">On your own stack</span><p>Postgres tables on Supabase, with row-level security in place of the access rules</p><p><a href="https://github.com/FilippoT19/base44-exit/blob/main/docs/replacement-map.md#database" aria-label="How to move: Database (entities)">How to move it</a></p></div>
+</li>
+<li>
+<div class="from"><span class="side">On Base44 today</span><h3>Sign-in and users</h3><p>15 calls in 6 files</p></div>
+<div class="way"></div>
+<div class="to"><span class="side">On your own stack</span><p>Supabase Auth: one account per user with the same email; passwords cannot be exported, so people set a new one</p><p><a href="https://github.com/FilippoT19/base44-exit/blob/main/docs/replacement-map.md#auth" aria-label="How to move: Sign-in and users">How to move it</a></p></div>
+</li>
+<li>
+<div class="from"><span class="side">On Base44 today</span><h3>Connectors and other integrations</h3><p>UploadPublicFile: 1 call in 1 file</p></div>
+<div class="way"></div>
+<div class="to"><span class="side">On your own stack</span><p>Each service&#39;s own API or OAuth app, with the keys kept in your function secrets</p><p><a href="https://github.com/FilippoT19/base44-exit/blob/main/docs/replacement-map.md#connectors" aria-label="How to move: Connectors and other integrations">How to move it</a></p></div>
+</li>
+<li>
+<div class="from"><span class="side">On Base44 today</span><h3>Hosting and the app address</h3><p>the app is served by Base44; 3 Base44 addresses written into the code</p></div>
+<div class="way"></div>
+<div class="to"><span class="side">On your own stack</span><p>Vercel or another host deploying from your GitHub repository, on your own domain</p><p><a href="https://github.com/FilippoT19/base44-exit/blob/main/docs/replacement-map.md#hosting" aria-label="How to move: Hosting and the app address">How to move it</a></p></div>
+</li>
+</ul>
+</section>
+<section id="watch">
+<h2>What to watch</h2>
+<ul class="watch">
+<li class="warn">
+<p class="flag"><span class="mark" aria-hidden="true">!</span> Check first</p>
+<div><p>2 entities limit who can read them. An access token only sees the rows its user may read, so counts and copies taken that way come out short. The door reads as the service role and sees every row.</p>
+<p class="names"><code>Guest</code> <code>Wedding</code> </p></div>
+</li>
+</ul>
+</section>
+<section id="next">
+<h2>Next steps</h2>
+<ol class="steps">
+<li><code class="cmd">base44-exit init</code><p>writes base44-exit.config.json and .env.example in this folder</p></li>
+<li><code class="cmd">base44-exit door .</code><p>writes the read-only export function for the 3 entities found here</p></li>
+<li><code class="cmd">base44-exit pull</code><p>copies every record and user into ./base44-export, once the door is switched on</p></li>
+</ol>
+</section>
+<section id="entities">
+<h2>Entities</h2>
+<div class="scroll" role="region" aria-label="Entities" tabindex="0">
+<table>
+<thead><tr><th scope="col">Entity</th><th scope="col" class="num">Fields</th><th scope="col">Access rules</th><th scope="col">Who can read</th><th scope="col">Used by</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>Guest</code></th><td class="num">15</td><td>rules</td><td>a rule decides</td><td>7 frontend files</td></tr>
+<tr><th scope="row"><code>User</code></th><td class="num">1</td><td>built-in</td><td>Base44&#39;s own rules</td><td>nothing in the code</td></tr>
+<tr><th scope="row"><code>Wedding</code></th><td class="num">24</td><td>rules</td><td>a rule decides</td><td>6 frontend files</td></tr>
+</tbody>
+</table>
+</div>
+</section>
+<section id="pages">
+<h2>Pages</h2>
+
+<p>The app also has 104 components (8,422 lines). 7 of them call the Base44 SDK: <code>CreateWeddingDialog</code>, <code>ForgotPasswordPage</code>, <code>RegisterPage</code>, <code>ResetPasswordPage</code>, <code>GuestDialog</code>, <code>RemindDialog</code>, <code>PostalSettings</code>.</p>
+<h3>What the pages and components call on the Base44 SDK</h3>
+<dl class="calls">
+<div><dt>Entity methods</dt><dd><code>count</code> <code>create</code> <code>delete</code> <code>filter</code> <code>get</code> <code>update</code> </dd></div>
+<div><dt>Sign-in and user calls</dt><dd><code>hasToken</code> <code>loginWithProvider</code> <code>logout</code> <code>me</code> <code>redirectToLogin</code> <code>register</code> <code>resendOtp</code> <code>resetPassword</code> <code>resetPasswordRequest</code> <code>setToken</code> <code>verifyOtp</code> </dd></div>
+<div><dt>Built-in integrations</dt><dd><code>UploadPublicFile</code> </dd></div>
+</dl>
+</section>
+<section id="addresses">
+<h2>Base44 addresses in the code</h2>
+<p>Each of these has to point at an address of your own once the app has moved.</p>
+<div class="scroll" role="region" aria-label="Base44 addresses in the code" tabindex="0">
+<table>
+<thead><tr><th scope="col">Host</th><th scope="col" class="num">Times in the code</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>media.base44.com</code></th><td class="num">3</td></tr>
+</tbody>
+</table>
+</div>
+</section>
+</main>
+<footer>
+<p class="fine">Made by <a href="https://github.com/FilippoT19/base44-exit">base44-exit</a> 0.1.1, an open-source tool that is not affiliated with Base44. The counts come from the exported code, so check anything that matters against your Base44 dashboard.</p>
+</footer>
+</div>
+</body>
+</html>

@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Camille &amp; Adrien</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;1,400&family=Pinyon+Script&family=Jost:wght@300;400&display=swap" rel="stylesheet">
+<style>
+:root{
+  --ivoire:#f6f1e7; --papier:#fbf8f1; --sauge:#8a9a7b; --sauge-fonce:#5f7052;
+  --encre:#2f3a2a; --or:#b8975a; --cire:#6d7c5e;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{background:var(--ivoire);color:var(--encre);font-family:'Jost',sans-serif;font-weight:300;overflow:hidden;-webkit-font-smoothing:antialiased}
+body.ready{overflow-y:auto;overflow-x:hidden}
+.script{font-family:'Pinyon Script',cursive;font-weight:400}
+.serif{font-family:'Cormorant Garamond',serif}
+
+/* ---------- INTRO ---------- */
+#intro{position:fixed;inset:0;z-index:20;background:radial-gradient(ellipse at 50% 40%,#fbf8f1 0%,#ebe4d3 100%);
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:34px;transition:opacity 1s ease,visibility 1s}
+#intro.gone{opacity:0;visibility:hidden}
+.env{position:relative;width:300px;height:205px;perspective:900px;transition:transform 1.2s ease}
+.env .back{position:absolute;inset:0;background:var(--sauge);border-radius:4px;box-shadow:0 24px 50px -22px rgba(47,58,42,.55)}
+.env .letter{position:absolute;left:14px;right:14px;top:10px;height:175px;background:var(--papier);border-radius:3px;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;
+  transition:transform 1.1s cubic-bezier(.5,0,.2,1) .7s;z-index:2}
+.env .letter small{font-size:9px;letter-spacing:.3em;text-transform:uppercase;color:var(--sauge-fonce)}
+.env .letter b{font-family:'Pinyon Script',cursive;font-weight:400;font-size:30px;color:var(--encre)}
+.env .front{position:absolute;inset:0;z-index:3;background:#97a788;border-radius:4px;
+  clip-path:polygon(0 0,50% 58%,100% 0,100% 100%,0 100%)}
+.env .front::after{content:"";position:absolute;inset:0;background:linear-gradient(160deg,rgba(255,255,255,.18),rgba(0,0,0,.08))}
+.env .flap{position:absolute;left:0;top:0;width:100%;height:60%;z-index:4;transform-origin:top center;
+  background:#a3b294;clip-path:polygon(0 0,100% 0,50% 100%);backface-visibility:visible;
+  transition:transform .9s cubic-bezier(.6,0,.3,1),z-index 0s .45s}
+.env.open .flap{transform:rotateX(180deg);z-index:1}
+.env.open .letter{transform:translateY(-92px)}
+.seal{position:absolute;left:50%;top:60%;width:58px;height:58px;margin:-29px 0 0 -29px;z-index:6;border:0;cursor:pointer;
+  border-radius:50%;background:radial-gradient(circle at 35% 30%,#8c9b7c,var(--cire) 70%);color:#eef0e6;
+  font-family:'Cormorant Garamond',serif;font-size:19px;letter-spacing:.04em;
+  box-shadow:0 6px 14px -4px rgba(0,0,0,.45),inset 0 0 0 3px rgba(255,255,255,.12),inset 0 0 0 5px rgba(0,0,0,.08);
+  animation:pulse 2.2s ease-in-out infinite;transition:opacity .4s}
+.env.open .seal{opacity:0;animation:none;pointer-events:none}
+@keyframes pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.07)}}
+.hint{font-size:11px;letter-spacing:.28em;text-transform:uppercase;color:var(--sauge-fonce);transition:opacity .4s}
+.hint.off{opacity:0}
+
+/* ---------- PETALES ---------- */
+.petals{position:fixed;inset:0;pointer-events:none;z-index:5;overflow:hidden}
+.petal{position:absolute;top:-30px;width:11px;height:15px;border-radius:70% 0 70% 0;background:var(--sauge);opacity:.5;
+  animation:fall linear infinite}
+@keyframes fall{to{transform:translate3d(var(--dx),110vh,0) rotate(540deg)}}
+
+/* ---------- INVITATION ---------- */
+section{padding:64px 30px;text-align:center;position:relative}
+.reveal{opacity:0;transform:translateY(26px);transition:opacity 1s ease,transform 1s ease}
+.reveal.in{opacity:1;transform:none}
+.d1{transition-delay:.15s}.d2{transition-delay:.3s}.d3{transition-delay:.45s}
+.label{font-size:10px;letter-spacing:.34em;text-transform:uppercase;color:var(--sauge-fonce)}
+.hero{min-height:100vh;min-height:100svh;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:14px;
+  background:linear-gradient(180deg,var(--papier),var(--ivoire))}
+.hero .names{font-size:58px;line-height:1.05;color:var(--encre)}
+.hero .and{font-size:34px;color:var(--or);display:block;margin:-2px 0}
+.hero .date{font-family:'Cormorant Garamond',serif;font-size:22px;font-style:italic;margin-top:6px}
+.leaf{width:64px;height:1px;background:var(--or);margin:8px auto;position:relative}
+.leaf::after{content:"";position:absolute;left:50%;top:-4px;width:8px;height:8px;margin-left:-4px;background:var(--or);transform:rotate(45deg)}
+.scroll{position:absolute;bottom:26px;left:50%;transform:translateX(-50%);font-size:9px;letter-spacing:.3em;text-transform:uppercase;color:var(--sauge-fonce)}
+.scroll i{display:block;width:1px;height:28px;margin:8px auto 0;background:var(--sauge-fonce);animation:drip 1.8s ease-in-out infinite;transform-origin:top}
+@keyframes drip{0%{transform:scaleY(0)}60%{transform:scaleY(1)}100%{transform:scaleY(1);opacity:0}}
+.msg .serif{font-size:23px;line-height:1.6;font-style:italic;margin-top:18px}
+.count{display:flex;justify-content:center;gap:16px;margin-top:26px}
+.count div{width:64px}
+.count b{display:block;font-family:'Cormorant Garamond',serif;font-weight:400;font-size:36px}
+.count span{font-size:9px;letter-spacing:.25em;text-transform:uppercase;color:var(--sauge-fonce)}
+.card{background:var(--papier);border:1px solid rgba(138,154,123,.45);padding:34px 22px;margin-top:22px;position:relative}
+.card::before{content:"";position:absolute;inset:6px;border:1px solid rgba(184,151,90,.35);pointer-events:none}
+.card h3{font-family:'Cormorant Garamond',serif;font-weight:500;font-size:26px;margin:10px 0 4px}
+.card p{font-size:14px;line-height:1.7}
+.sage{background:var(--sauge);color:#f4f1e8}
+.sage .label{color:#e3e8d8}
+.timeline{margin-top:26px;text-align:left;border-left:1px solid rgba(255,255,255,.45);margin-left:34px;padding-left:24px}
+.timeline li{list-style:none;position:relative;padding-bottom:26px}
+.timeline li::before{content:"";position:absolute;left:-29px;top:6px;width:9px;height:9px;border-radius:50%;background:var(--ivoire)}
+.timeline b{font-family:'Cormorant Garamond',serif;font-weight:500;font-size:22px;display:block}
+.timeline span{font-size:13px;opacity:.9}
+.btn{display:inline-block;margin-top:26px;border:1px solid var(--encre);background:transparent;color:var(--encre);padding:15px 30px;
+  font:400 11px 'Jost',sans-serif;letter-spacing:.24em;text-transform:uppercase;cursor:pointer;position:relative;overflow:hidden;transition:color .4s}
+.btn::before{content:"";position:absolute;inset:0;background:var(--encre);transform:translateY(100%);transition:transform .4s;z-index:-1}
+.btn:hover{color:var(--papier)}.btn:hover::before{transform:none}
+.btn{z-index:0}
+#merci{display:none;margin-top:26px;font-family:'Cormorant Garamond',serif;font-style:italic;font-size:22px}
+footer{padding:50px 30px 70px;text-align:center}
+footer .script{font-size:36px}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition-duration:.01s!important}}
+</style>
+</head>
+<body>
+
+<div id="intro">
+  <div class="env" id="env">
+    <div class="back"></div>
+    <div class="letter"><small>Vous êtes invités</small><b>Camille &amp; Adrien</b></div>
+    <div class="front"></div>
+    <div class="flap"></div>
+    <button class="seal" id="seal" aria-label="Ouvrir le faire-part">C&amp;A</button>
+  </div>
+  <p class="hint" id="hint">Touchez le sceau</p>
+</div>
+
+<div class="petals" id="petals" aria-hidden="true"></div>
+
+<main>
+  <section class="hero">
+    <p class="label reveal">Nous nous marions</p>
+    <h1 class="names script reveal d1">Camille<span class="and">&amp;</span>Adrien</h1>
+    <div class="leaf reveal d2"></div>
+    <p class="date reveal d3">12 juin 2027 · Provence</p>
+    <div class="scroll">Défilez<i></i></div>
+  </section>
+
+  <section class="msg">
+    <p class="label reveal">Avec joie</p>
+    <p class="serif reveal d1">« Il y a des jours qui ressemblent à des promesses. Nous serions heureux de partager le nôtre avec vous. »</p>
+    <div class="count reveal d2" id="count"></div>
+  </section>
+
+  <section>
+    <p class="label reveal">Le lieu</p>
+    <div class="card reveal d1">
+      <h3>Domaine des Tilleuls</h3>
+      <p>Provence<br>Cérémonie à 16h00</p>
+    </div>
+  </section>
+
+  <section class="sage">
+    <p class="label reveal">Le programme</p>
+    <ul class="timeline reveal d1">
+      <li><b>16h00</b><span>Cérémonie sous les tilleuls</span></li>
+      <li><b>17h30</b><span>Cocktail dans le jardin</span></li>
+      <li><b>19h30</b><span>Dîner</span></li>
+      <li><b>22h00</b><span>Soirée dansante</span></li>
+    </ul>
+  </section>
+
+  <section>
+    <p class="label reveal">Tenue</p>
+    <div class="card reveal d1">
+      <h3>Élégance champêtre</h3>
+      <p>Tons doux, beige, vert sauge ou ivoire. Le blanc est réservé à la mariée.</p>
+    </div>
+  </section>
+
+  <section>
+    <p class="label reveal">Votre réponse</p>
+    <p class="serif reveal d1" style="font-size:22px;font-style:italic;margin-top:14px">Merci de répondre avant le 1er mai 2027</p>
+    <button class="btn reveal d2" id="rsvp">Je serai présent(e)</button>
+    <p id="merci">Merci, à très vite !</p>
+  </section>
+
+  <footer>
+    <div class="leaf"></div>
+    <p class="script">Camille &amp; Adrien</p>
+  </footer>
+</main>
+
+<script>
+(function(){
+  var env=document.getElementById('env'),seal=document.getElementById('seal'),
+      hint=document.getElementById('hint'),intro=document.getElementById('intro'),opened=false;
+
+  function open(){
+    if(opened)return; opened=true;
+    hint.classList.add('off'); env.classList.add('open');
+    setTimeout(function(){env.style.transform='scale(1.15)'},1400);
+    setTimeout(function(){intro.classList.add('gone');document.body.classList.add('ready');startPetals();reveal();},2600);
+  }
+  seal.addEventListener('click',open);
+  env.addEventListener('click',open);
+
+  /* pétales */
+  function startPetals(){
+    var box=document.getElementById('petals');
+    for(var i=0;i<12;i++){
+      var p=document.createElement('i');p.className='petal';
+      p.style.left=Math.random()*100+'%';
+      p.style.setProperty('--dx',(Math.random()*80-40)+'px');
+      p.style.animationDuration=(9+Math.random()*8)+'s';
+      p.style.animationDelay=(-Math.random()*12)+'s';
+      p.style.opacity=.25+Math.random()*.35;
+      box.appendChild(p);
+    }
+  }
+
+  /* apparition au défilement */
+  function reveal(){
+    var els=document.querySelectorAll('.reveal');
+    if(!('IntersectionObserver' in window)){els.forEach(function(e){e.classList.add('in')});return;}
+    var io=new IntersectionObserver(function(es){
+      es.forEach(function(e){if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target);}});
+    },{threshold:.15});
+    els.forEach(function(e){io.observe(e)});
+  }
+
+  /* compte à rebours */
+  var target=new Date('2027-06-12T16:00:00').getTime(),c=document.getElementById('count');
+  function tick(){
+    var d=Math.max(0,target-Date.now()),
+        j=Math.floor(d/864e5),h=Math.floor(d%864e5/36e5),m=Math.floor(d%36e5/6e4);
+    c.innerHTML='<div><b>'+j+'</b><span>jours</span></div><div><b>'+h+'</b><span>heures</span></div><div><b>'+m+'</b><span>min</span></div>';
+  }
+  tick(); setInterval(tick,30000);
+
+  document.getElementById('rsvp').addEventListener('click',function(){
+    this.style.display='none';document.getElementById('merci').style.display='block';
+  });
+})();
+</script>
+</body>
+</html>

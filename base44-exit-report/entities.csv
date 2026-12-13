@@ -1,0 +1,4 @@
+entity,fields,access,read_rule,used_in_frontend,used_in_functions,referenced
+Guest,15,rules,rule,7,0,yes
+User,1,built-in,built-in,0,0,no
+Wedding,24,rules,rule,6,0,yes
