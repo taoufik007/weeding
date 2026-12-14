@@ -2,6 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import SiteHeader from "@/components/site/SiteHeader";
 import SiteFooter from "@/components/site/SiteFooter";
 import HeroSection from "@/components/landing/HeroSection";
+import ShowcaseSection from "@/components/landing/ShowcaseSection";
 import StepsSection from "@/components/landing/StepsSection";
 import TemplatesSection from "@/components/landing/TemplatesSection";
 import FeaturesSection from "@/components/landing/FeaturesSection";
@@ -26,6 +27,7 @@ function LandingPage() {
       <SiteHeader />
       <main>
         <HeroSection />
+        <ShowcaseSection />
         <StepsSection />
         <TemplatesSection />
         <FeaturesSection />

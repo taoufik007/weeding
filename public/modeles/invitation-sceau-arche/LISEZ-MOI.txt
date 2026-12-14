@@ -1,0 +1,81 @@
+INVITATION DE MARIAGE « SCEAU & ARCHE » — mode d'emploi
+=======================================================
+
+Contenu
+-------
+  index.html       la page de l'invitation
+  config.js        TOUS LES TEXTES ET RÉGLAGES (c'est le seul fichier à modifier)
+  invitation.js    les animations : sceau qui craque et se fend, lumière,
+                   pétales, musique, compte à rebours, formulaire, photo à gratter
+  moteur.js        petit moteur qui applique les animations à la page
+  demarrage.js     lance l'invitation (textes, photos, taille d'écran)
+  images/          enveloppe fermée, enveloppe aux veines d'or, morceaux
+                   du sceau, arche, bas de l'arche, papier, médaillon
+
+Pour la voir
+------------
+Double-cliquez sur index.html : elle s'ouvre dans votre navigateur.
+Elle est pensée pour le téléphone et s'adapte à la taille de l'écran.
+Une connexion internet est nécessaire pour les polices (Google Fonts).
+
+Remplir les infos du couple
+---------------------------
+Ouvrez config.js avec un éditeur de texte (Bloc-notes, TextEdit,
+VS Code…). Tout en haut, dans « couple », remplissez :
+    n1, n2        les prénoms (mariée, marié)
+    ar            les prénoms en arabe (vide = ligne masquée)
+    day, date     ex. 'Samedi', '26 décembre 2026'
+    time, city    ex. '20 h 00', 'Rabat'
+    venue, address   la salle et son adresse
+    rsvpBy        la date limite de réponse
+    dateMariage   ex. '2026-12-26T20:00:00+01:00' : le compte à rebours
+                  et le bouton « Ajouter à mon agenda » l'utilisent
+Les liens Google Maps, Waze et le bouton « copier » utilisent
+automatiquement la salle, l'adresse et la ville.
+
+Le reste des textes (verset, familles, programme, tenue, formulaire,
+fin) se trouve plus bas dans le même fichier.
+Changez seulement ce qui est entre les guillemets, enregistrez,
+puis rechargez la page. Pour une apostrophe, utilisez ’ .
+
+À vérifier
+----------
+  - La traduction du verset est une traduction du sens : remplacez-la
+    par celle de votre choix si vous préférez.
+  - Les textes entre crochets : familles, heures du programme, tenue,
+    infos pratiques.
+
+Ajouter les photos
+------------------
+Mettez vos photos dans le dossier images/ avec ces noms exacts :
+    photo-maries.jpg   la photo des mariés (cachée sous la zone à gratter)
+    photo-lieu.jpg     la photo du lieu
+Sans ces fichiers, un emplacement vide s'affiche à la place.
+
+Le grattage de la photo
+-----------------------
+En ligne, la photo se dévoile toute seule quand la moitié est grattée.
+Ouverte en local (double-clic), le navigateur empêche de mesurer la
+surface grattée : la photo se dévoile alors après quelques passages
+du doigt. Le lien « Afficher la photo sans gratter » marche partout.
+
+Recevoir les réponses du formulaire
+-----------------------------------
+Par défaut, le formulaire affiche un remerciement mais N'ENVOIE RIEN.
+Créez un formulaire gratuit sur Formspree (formspree.io), copiez
+l'adresse donnée (https://formspree.io/f/xxxxxxx) et collez-la dans
+config.js, à la ligne :
+    adresseReponses: 'https://formspree.io/f/xxxxxxx'
+Vous recevrez : nom, présence, nombre de personnes et message.
+
+Mettre l'invitation en ligne
+----------------------------
+Glissez le dossier entier sur https://app.netlify.com/drop
+(ou GitHub Pages) : vous obtenez un lien à envoyer aux invités.
+
+Changer une image
+-----------------
+Remplacez le fichier dans images/ par un fichier du même nom et du
+même format. Attention : les morceaux du sceau (sceau-*.webp) et
+l'enveloppe sans sceau sont découpés exactement dans les deux images
+d'enveloppe ; si vous changez l'enveloppe, il faut les redécouper.

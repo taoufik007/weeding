@@ -1,0 +1,81 @@
+INVITATION DE MARIAGE « ROSES IVOIRE » — mode d'emploi
+======================================================
+
+Contenu
+-------
+  index.html       la page de l'invitation
+  config.js        TOUS LES TEXTES ET RÉGLAGES (c'est le seul fichier à modifier)
+  invitation.js    les animations : ouverture, pétales, paillettes, musique,
+                   compte à rebours, formulaire, photo à gratter
+  moteur.js        petit moteur qui applique les animations à la page
+  demarrage.js     lance l'invitation (textes, liens, photos, taille d'écran)
+  images/          les images de l'ouverture (1170 × 2532), le titre,
+                   le papier, la rose du médaillon, les roses du bas
+
+Pour la voir
+------------
+Double-cliquez sur index.html : elle s'ouvre dans votre navigateur.
+Elle est pensée pour le téléphone et s'adapte à la taille de l'écran.
+Une connexion internet est nécessaire pour les polices (Google Fonts).
+
+Modifier les textes
+-------------------
+Ouvrez config.js avec un éditeur de texte (Bloc-notes, TextEdit,
+VS Code…). Chaque texte est entre guillemets, par exemple :
+    prenom1: 'Kawtar',
+Changez seulement ce qui est entre les guillemets, enregistrez,
+puis rechargez la page. Vous y trouverez notamment :
+  - prenom1, prenom2, prenomsArabe
+  - date, horaireEtVille (couverture et compte à rebours)
+  - dateMariage, finMariage : date et heure exactes (compte à rebours,
+    bouton « Ajouter à mon agenda »)
+  - verset, familles
+  - programme : la liste [heure, moment, petite phrase]
+  - lieu, rechercheCarte (Google Maps et Waze), adresseACopier
+  - infos (tenue, bon à savoir), rsvp (formulaire)
+  - musique (true / false) et volume (de 0 à 1)
+Attention : si un texte contient une apostrophe, écrivez-la ’
+(apostrophe typographique, comme dans les exemples).
+
+À vérifier / compléter
+----------------------
+  - La date : le 23 mars 2027 est un MARDI. Si le mariage est un
+    samedi, corrigez date, dateMariage, finMariage et lieu.dateHeure.
+  - Les prénoms en arabe (كوثر و أيوب) : vérifiez l'orthographe.
+  - La traduction du verset est une traduction du sens : remplacez-la
+    par celle de votre choix si vous préférez.
+  - Les textes entre crochets : familles, nom et adresse de la salle,
+    heures du programme, tenue, infos pratiques, date limite.
+
+Ajouter les photos
+------------------
+Mettez vos photos dans le dossier images/ avec ces noms exacts :
+    photo-maries.jpg   la photo des mariés (cachée sous la zone à gratter)
+    photo-lieu.jpg     la photo du lieu
+Sans ces fichiers, un emplacement vide s'affiche à la place.
+
+Le grattage de la photo
+-----------------------
+En ligne, la photo se dévoile toute seule quand la moitié est grattée.
+Ouverte en local (double-clic), le navigateur empêche de mesurer la
+surface grattée : la photo se dévoile alors après quelques passages
+du doigt. Le lien « Afficher la photo sans gratter » marche partout.
+
+Recevoir les réponses du formulaire
+-----------------------------------
+Par défaut, le formulaire affiche un remerciement mais N'ENVOIE RIEN.
+Créez un formulaire gratuit sur Formspree (formspree.io), copiez
+l'adresse donnée (https://formspree.io/f/xxxxxxx) et collez-la dans
+config.js, à la ligne :
+    adresseReponses: 'https://formspree.io/f/xxxxxxx'
+Vous recevrez : nom, présence, nombre de personnes et message.
+
+Mettre l'invitation en ligne
+----------------------------
+Glissez le dossier entier sur https://app.netlify.com/drop
+(ou GitHub Pages) : vous obtenez un lien à envoyer aux invités.
+
+Changer une image
+-----------------
+Remplacez le fichier dans images/ par un fichier du même nom et du
+même format (1170 × 2532 pour les images de l'ouverture et du titre).

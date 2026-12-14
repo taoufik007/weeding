@@ -1,0 +1,72 @@
+INVITATION DE MARIAGE « RIDEAU DE VELOURS » — mode d'emploi
+===========================================================
+
+Contenu
+-------
+  index.html       la page de l'invitation
+  config.js        LES INFOS DU COUPLE ET LES TEXTES (le fichier à modifier)
+  invitation.js    les animations : rideau de velours, médaillons dorés à
+                   gratter, confettis, musique, compte à rebours, réponse
+  moteur.js        petit moteur qui applique les animations à la page
+  demarrage.js     lance l'invitation (textes, photo, taille d'écran)
+  images/          déposez-y photo-maries.jpg (facultative)
+
+Tout le décor est dessiné par le navigateur, sans fichier image :
+le rideau de velours et ses embrasses dorées, les médaillons, la villa,
+le cadre ruban du menu, la table, les petits dessins, le cadre ciselé
+de la photo et la carte « Merci ».
+
+Le déroulé
+----------
+  1. Le rideau rouge couvre l'écran ; il ondule sous le doigt.
+     Un toucher l'ouvre : les pans s'écartent, se balancent et se nouent.
+  2. Trois médaillons dorés à gratter révèlent la date (jour, mois, année),
+     puis une pluie de confettis ouvre la suite.
+  3. Compte à rebours et lieu, menu, dress code, cadeaux, transport,
+     photo des mariés, formulaire de réponse, carte « Merci ».
+
+Pour la voir
+------------
+Double-cliquez sur index.html : elle s'ouvre dans votre navigateur.
+Elle est pensée pour le téléphone et s'adapte à la taille de l'écran.
+Une connexion internet est nécessaire pour les polices (Google Fonts).
+
+Remplir les infos
+-----------------
+Ouvrez config.js avec un éditeur de texte (Bloc-notes, TextEdit,
+VS Code…). Remplissez « couple » :
+    n1, n2              les prénoms
+    day, month, year    ce qui apparaît sous les trois médaillons
+    dateLong            la date en toutes lettres
+    venue, address,
+    city                le lieu, l'adresse et la ville
+    rsvpBy              la date limite de réponse
+    dateMariage         ex. '2027-09-10T16:00:00+02:00' : le compte à
+                        rebours et le bouton « Ajouter au calendrier »
+                        l'utilisent
+Plus bas : le menu, les vins, le dress code, l'IBAN et les horaires de
+la navette. Les petits titres et phrases (« Révélation », « Cadeaux »…)
+sont directement dans index.html si vous voulez les changer.
+Changez seulement ce qui est entre les guillemets, enregistrez,
+puis rechargez la page. Pour une apostrophe, utilisez ’ .
+
+Le son
+------
+Aucun fichier audio : une boîte à musique est jouée par le navigateur à
+l'ouverture du rideau, et chaque médaillon gratté sonne une petite note.
+Le bouton rond bordeaux en bas à droite coupe ou remet la musique.
+Dans config.js : musique (true / false) et volume (de 0 à 1).
+
+Recevoir les réponses du formulaire
+-----------------------------------
+Par défaut, le formulaire affiche un remerciement mais N'ENVOIE RIEN.
+Créez un formulaire gratuit sur Formspree (formspree.io), copiez
+l'adresse donnée (https://formspree.io/f/xxxxxxx) et collez-la dans
+config.js, à la ligne :
+    adresseReponses: 'https://formspree.io/f/xxxxxxx'
+Vous recevrez : nom, e-mail, présence et message.
+
+Mettre l'invitation en ligne
+----------------------------
+Glissez le dossier entier sur https://app.netlify.com/drop
+(ou GitHub Pages) : vous obtenez un lien à envoyer aux invités.

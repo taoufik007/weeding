@@ -1,12 +1,10 @@
 import { Fragment, useEffect, useRef, useState } from "react";
 import { Link } from "@tanstack/react-router";
-import { Users, Mail, Download, BellRing } from "lucide-react";
 import { useI18n } from "@/lib/i18n";
-
-const ICONS = [Users, Mail, Download, BellRing];
+import { Check } from "lucide-react";
 
 /* ------------------------------------------------------------------ */
-/* Outils d'animation                                                  */
+/* Outils d'animation (VOS OUTILS CONSERVÉS)                          */
 /* ------------------------------------------------------------------ */
 
 function useInView(threshold = 0.3) {
@@ -15,56 +13,35 @@ function useInView(threshold = 0.3) {
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
-    if (!("IntersectionObserver" in window)) {
-      setSeen(true);
-      return;
-    }
-    const io = new IntersectionObserver(
-      ([entry]) => {
-        if (entry.isIntersecting) {
-          setSeen(true);
-          io.disconnect();
-        }
-      },
-      { threshold },
-    );
+    if (!("IntersectionObserver" in window)) { setSeen(true); return; }
+    const io = new IntersectionObserver(([entry]) => {
+      if (entry.isIntersecting) { setSeen(true); io.disconnect(); }
+    }, { threshold });
     io.observe(el);
     return () => io.disconnect();
   }, [threshold]);
   return [ref, seen];
 }
 
-// Texte qui s'écrit de gauche à droite avec une étincelle dorée
 function WriteOn({ text, duration = 2.2, delay = 0 }) {
   const [ref, seen] = useInView(0.5);
   return (
-    <span
-      ref={ref}
-      className={`ft-write ${seen ? "ft-on" : ""}`}
-      style={{ "--dur": `${duration}s`, "--del": `${delay}s` }}
-    >
+    <span ref={ref} className={`ft-write ${seen ? "ft-on" : ""}`} style={{ "--dur": `${duration}s`, "--del": `${delay}s` }}>
       <span className="ft-write-text">{text}</span>
       <span className="ft-nib" aria-hidden="true" />
     </span>
   );
 }
 
-// Titre dont les mots apparaissent un à un
 function Words({ text, seen, start = 0.2 }) {
   return text.split(" ").map((w, i) => (
     <Fragment key={i}>
       {i > 0 && " "}
-      <span
-        className={`ft-word ${seen ? "ft-on" : ""}`}
-        style={{ animationDelay: `${start + i * 0.09}s` }}
-      >
-        {w}
-      </span>
+      <span className={`ft-word ${seen ? "ft-on" : ""}`} style={{ animationDelay: `${start + i * 0.09}s` }}>{w}</span>
     </Fragment>
   ));
 }
 
-// Valeur « aléatoire » stable (pas d'écart entre serveur et navigateur)
 const rnd = (i, k) => {
   const x = Math.sin(i * 127.1 + k * 311.7) * 43758.5453;
   return x - Math.floor(x);
@@ -75,21 +52,7 @@ function Snow({ count = 18 }) {
     <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true">
       {Array.from({ length: count }).map((_, i) => {
         const size = 2 + rnd(i, 1) * 4;
-        return (
-          <i
-            key={i}
-            className="ft-flake"
-            style={{
-              left: `${rnd(i, 2) * 100}%`,
-              width: size,
-              height: size,
-              opacity: 0.35 + rnd(i, 3) * 0.5,
-              "--dx": `${(rnd(i, 4) - 0.5) * 60}px`,
-              animationDuration: `${10 + rnd(i, 5) * 10}s`,
-              animationDelay: `${-rnd(i, 6) * 16}s`,
-            }}
-          />
-        );
+        return <i key={i} className="ft-flake" style={{ left: `${rnd(i, 2) * 100}%`, width: size, height: size, opacity: 0.35 + rnd(i, 3) * 0.5, "--dx": `${(rnd(i, 4) - 0.5) * 60}px`, animationDuration: `${10 + rnd(i, 5) * 10}s`, animationDelay: `${-rnd(i, 6) * 16}s` }} />;
       })}
     </div>
   );
@@ -100,23 +63,7 @@ function Sparkles({ count = 7, seed = 0 }) {
     <div className="pointer-events-none absolute inset-0" aria-hidden="true">
       {Array.from({ length: count }).map((_, i) => {
         const size = 8 + rnd(i + seed, 11) * 12;
-        return (
-          <svg
-            key={i}
-            viewBox="0 0 24 24"
-            className="ft-sparkle"
-            style={{
-              left: `${4 + rnd(i + seed, 12) * 92}%`,
-              top: `${6 + rnd(i + seed, 13) * 88}%`,
-              width: size,
-              height: size,
-              animationDelay: `${rnd(i + seed, 14) * 5}s`,
-              animationDuration: `${3 + rnd(i + seed, 15) * 3}s`,
-            }}
-          >
-            <path d="M12 0l1.8 8.2L24 12l-10.2 3.8L12 24l-1.8-8.2L0 12l10.2-3.8z" fill="#c9a24b" />
-          </svg>
-        );
+        return <svg key={i} viewBox="0 0 24 24" className="ft-sparkle" style={{ left: `${4 + rnd(i + seed, 12) * 92}%`, top: `${6 + rnd(i + seed, 13) * 88}%`, width: size, height: size, animationDelay: `${rnd(i + seed, 14) * 5}s`, animationDuration: `${3 + rnd(i + seed, 15) * 3}s` }}><path d="M12 0l1.8 8.2L24 12l-10.2 3.8L12 24l-1.8-8.2L0 12l10.2-3.8z" fill="#c9a24b" /></svg>;
       })}
     </div>
   );
@@ -133,30 +80,88 @@ function Divider() {
 }
 
 /* ------------------------------------------------------------------ */
-/* Une fonctionnalité                                                  */
+/* DONNÉES DES FONCTIONNALITÉS                                        */
 /* ------------------------------------------------------------------ */
 
-function Feature({ icon: Icon, title, text, index }) {
-  const [ref, seen] = useInView(0.3);
+const FEATURES_DATA = [
+  {
+    id: "01", subtitle: "Designer", title: "Une vraie designer, pas un modèle",
+    description: "Une vraie designer la rend unique, à la main, avec chaque modification demandée. Choisissez l'une de nos 39 créations et votre designer la rend unique : prénoms, textes, couleurs, photos et rubriques.",
+    bullets: ["Faite à la main pour vous", "Vos textes, photos et couleurs", "Séries de modifications incluses"],
+  },
+  {
+    id: "02", subtitle: "Retouche", title: "Elle la crée, vous l’ajustez",
+    description: "Votre designer réalise la première version ; ensuite, elle est à vous. Un horaire change, ou vous voulez un autre détail ? Touchez un texte ou un dessin et modifiez-le vous-mêmes.",
+    bullets: ["Textes et dessins, à l'instant", "Ou votre designer s'en charge", "Le design d'origine reste à une touche"],
+  },
+  {
+    id: "03", subtitle: "Enveloppe", title: "Une enveloppe à vos initiales",
+    description: "Vos invités la reçoivent fermée, avec un sceau de cire à vos initiales. Une touche l'ouvre, comme une invitation papier, et votre invitation apparaît.",
+    bullets: ["Sceau à vos initiales", "Aux couleurs de votre création"],
+  },
+  {
+    id: "04", subtitle: "RSVP", title: "Ils répondent dans l'invitation",
+    description: "Chaque invité répond dans l'invitation : présence, nombre de personnes, allergies, navette ou toute question de votre choix. Toutes les réponses arrivent dans votre tableau de bord.",
+    bullets: ["Vos propres questions", "Menus et allergies déjà comptés", "Connecté à votre Wedding Hub"],
+  },
+  {
+    id: "05", subtitle: "Langues", title: "Dans votre langue et celle de vos invités",
+    description: "Rédigez-la en une ou plusieurs langues. Chaque invité change de langue d'une touche et toute l'invitation change avec lui.",
+    bullets: ["Toutes les langues du monde", "Plusieurs langues dans une même invitation"],
+  },
+  {
+    id: "06", subtitle: "Wedding Hub", title: "Pilotez tout le mariage depuis votre Hub",
+    description: "Avec votre commande, vous accédez au Yes Wedding Hub, où vous gérez tout : l'invitation, les réponses, les invités, les messages, le plan de table et le budget.",
+    bullets: ["Tout au même endroit", "Connecté à vos RSVP", "Sur ordinateur et mobile"],
+  },
+  {
+    id: "08", subtitle: "Plan de table", title: "Votre plan de table, d'une touche",
+    description: "Placez tout le monde automatiquement : les groupes restent ensemble et vos règles sont respectées. Déplacez ensuite qui vous voulez.",
+    bullets: ["Placement automatique, avec règles", "Menus et allergies pour le traiteur"],
+  },
+  {
+    id: "09", subtitle: "Messages", title: "Rappels et messages à tous vos invités",
+    description: "Écrivez une fois, tout le monde le reçoit : rappels RSVP seulement à ceux qui n'ont pas répondu, nouvelles, hôtel ou remerciements.",
+    bullets: ["Par e-mail ou WhatsApp", "Seulement à qui en a besoin", "Au design de votre invitation"],
+  },
+];
+
+function FeatureItem({ feature, index }) {
+  const [ref, seen] = useInView(0.2);
   const delay = (index % 2) * 0.15;
+
   return (
     <div
       ref={ref}
-      className={`ft-feature group flex gap-4 ${seen ? "ft-on" : ""}`}
+      className={`ft-feature group flex flex-col md:flex-row gap-6 md:gap-16 ${seen ? "ft-on" : ""}`}
       style={{ "--del": `${delay}s` }}
     >
-      <span className="relative mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-border text-accent transition-colors duration-500 group-hover:bg-foreground group-hover:text-background">
-        {/* cercle doré qui se dessine */}
-        <svg className="ft-ring absolute -inset-px h-[calc(100%+2px)] w-[calc(100%+2px)]" viewBox="0 0 40 40" aria-hidden="true">
-          <circle cx="20" cy="20" r="19.3" fill="none" stroke="#b8975a" strokeWidth="1" pathLength="1" />
-        </svg>
-        <Icon className="ft-icon h-4 w-4" strokeWidth={1.5} />
-      </span>
-      <div className="ft-copy">
-        <h3 className="font-heading text-[21px] leading-snug">
-          <span className="ft-underline">{title}</span>
+      {/* Numéro et sous-titre (colonne gauche) */}
+      <div className="md:w-32 flex-shrink-0 md:text-right border-b border-border/40 md:border-b-0 md:border-r md:pr-8 md:border-border pb-4 md:pb-0">
+        <span className="font-display text-[13px] tracking-[0.2em] text-accent">{feature.id} / 10</span>
+        <h3 className="mt-2 font-heading text-[22px] leading-snug text-foreground">
+          <span className="ft-underline">{feature.subtitle}</span>
         </h3>
-        <p className="mt-1.5 text-[13.5px] leading-relaxed text-muted-foreground">{text}</p>
+      </div>
+
+      {/* Contenu (colonne droite) */}
+      <div className="ft-copy flex-1">
+        <h4 className="font-heading text-[24px] md:text-[28px] leading-tight text-foreground">
+          {feature.title}
+        </h4>
+        <p className="mt-4 text-[14px] leading-relaxed text-muted-foreground max-w-xl">
+          {feature.description}
+        </p>
+        <ul className="mt-5 space-y-2.5">
+          {feature.bullets.map((bullet, i) => (
+            <li key={i} className="flex items-center gap-3 text-[13px] font-medium text-foreground/80">
+              <span className="flex h-5 w-5 items-center justify-center rounded-full bg-accent/10 text-accent">
+                <Check className="h-3 w-3" strokeWidth={2.5} />
+              </span>
+              {bullet}
+            </li>
+          ))}
+        </ul>
       </div>
     </div>
   );
@@ -169,82 +174,13 @@ function Feature({ icon: Icon, title, text, index }) {
 export default function FeaturesSection() {
   const { t } = useI18n();
   const [titleRef, titleSeen] = useInView(0.3);
-  const [gridRef, gridSeen] = useInView(0.12);
   const [ctaRef, ctaSeen] = useInView(0.25);
 
-  return (
-    <section id="fonctionnalites" className="relative overflow-hidden border-b border-border/60 bg-background">
-      <style>{CSS}</style>
-      <Snow count={14} />
-      <Sparkles count={6} seed={3} />
-
-      <div className="relative z-10 mx-auto w-full max-w-6xl px-5 py-20 sm:px-8 sm:py-24 lg:px-10">
-        <div className="max-w-xl" ref={titleRef}>
-          <p className="label-caps">{t("features.label")}</p>
-          <p className="ft-script mt-3 text-[2.2rem] leading-none text-[#9b2c2c]">
-            <WriteOn text={t("features.script")} duration={2.4} />
-          </p>
-          <h2 className="mt-4 font-heading text-[clamp(1.9rem,1.2rem+2.4vw,2.9rem)] leading-tight">
-            <Words text={t("features.title")} seen={titleSeen} start={0.9} />
-          </h2>
-        </div>
-
-        <div ref={gridRef} className="mt-14">
-          {/* ligne dorée qui s'étire */}
-          <div className={`ft-rule ${gridSeen ? "ft-on" : ""}`} aria-hidden="true" />
-          <div className="grid gap-10 pt-10 sm:grid-cols-2 sm:gap-x-14 sm:gap-y-12">
-            {ICONS.map((icon, i) => (
-              <Feature
-                key={i}
-                icon={icon}
-                title={t(`features.${i + 1}.title`)}
-                text={t(`features.${i + 1}.text`)}
-                index={i}
-              />
-            ))}
-          </div>
-        </div>
-      </div>
-
-      <div className="relative z-10 mx-auto w-full max-w-6xl px-5 pb-24 sm:px-8 lg:px-10">
-        <div
-          ref={ctaRef}
-          className={`ft-cta relative overflow-hidden rounded-sm border border-border bg-secondary/40 px-6 py-16 text-center sm:px-12 ${ctaSeen ? "ft-on" : ""}`}
-        >
-          <Snow count={16} />
-          <Sparkles count={8} seed={9} />
-
-          <div className="relative z-10 flex flex-col items-center gap-6">
-            <p className="label-caps">{t("cta.label")}</p>
-            <p className="ft-script text-[2.3rem] leading-none text-[#9b2c2c]">
-              <WriteOn text={t("cta.script")} duration={2.4} />
-            </p>
-            <Divider />
-            <h2 className="max-w-xl font-heading text-[clamp(1.8rem,1.2rem+2vw,2.6rem)] leading-tight">
-              <Words text={t("cta.title")} seen={ctaSeen} start={0.8} />
-            </h2>
-            <p className="ft-fade max-w-md text-[13.5px] leading-relaxed text-muted-foreground" style={{ "--del": "1.6s" }}>
-              {t("cta.text")}
-            </p>
-            <Link
-              to="/register"
-              className="ft-fade ft-button group mt-2 inline-flex h-11 items-center overflow-hidden rounded-sm bg-foreground px-6 text-[12px] uppercase tracking-[0.16em] text-background transition-opacity hover:opacity-90"
-              style={{ "--del": "1.9s" }}
-            >
-              <span className="relative z-10">{t("cta.button")}</span>
-            </Link>
-            <p className="ft-fade text-[11.5px] uppercase tracking-[0.14em] text-muted-foreground" style={{ "--del": "2.2s" }}>
-              {t("cta.foot")}
-            </p>
-          </div>
-        </div>
-      </div>
-    </section>
-  );
+  
 }
 
 /* ------------------------------------------------------------------ */
-/* Styles de la section                                                */
+/* Vos styles (TOTALEMENT CONSERVÉS)                                  */
 /* ------------------------------------------------------------------ */
 
 const CSS = `
@@ -288,14 +224,7 @@ const CSS = `
 
 /* fonctionnalité */
 .ft-feature .ft-copy{opacity:0;transform:translateY(14px)}
-.ft-feature .ft-icon{opacity:0;transform:scale(.6)}
-.ft-feature .ft-ring{transform:rotate(-90deg)}
-.ft-feature .ft-ring circle{stroke-dasharray:1;stroke-dashoffset:1}
 .ft-feature.ft-on .ft-copy{animation:ft-rise .9s ease calc(var(--del) + .35s) forwards}
-.ft-feature.ft-on .ft-icon{animation:ft-pop .6s cubic-bezier(.3,1.5,.5,1) calc(var(--del) + .9s) forwards}
-.ft-feature.ft-on .ft-ring circle{animation:ft-draw 1.3s cubic-bezier(.5,0,.2,1) var(--del) forwards}
-@keyframes ft-draw{to{stroke-dashoffset:0}}
-@keyframes ft-pop{to{opacity:1;transform:none}}
 .ft-underline{background:linear-gradient(#b8975a,#b8975a) left bottom/0 1px no-repeat;padding-bottom:2px;transition:background-size .6s ease}
 .ft-feature:hover .ft-underline{background-size:100% 1px}
 

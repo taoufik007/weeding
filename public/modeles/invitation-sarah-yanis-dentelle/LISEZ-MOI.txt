@@ -1,0 +1,71 @@
+INVITATION DE MARIAGE « DENTELLE » — mode d'emploi
+==================================================
+
+Contenu
+-------
+  index.html   la page de l'invitation
+  config.js    TOUS LES TEXTES ET RÉGLAGES (c'est le seul fichier à modifier)
+  style.css    la mise en forme (couleurs, tailles, animations)
+  script.js    l'ouverture de l'enveloppe, la musique, le compte à rebours,
+               la journée et le formulaire de réponse
+  images/      enveloppe (4 rabats), couverture, dentelle, rubans,
+               médaillon, cadeau, 5 petites illustrations de la journée
+
+Pour la voir
+------------
+Double-cliquez sur index.html : elle s'ouvre dans votre navigateur.
+Elle est pensée pour le téléphone et s'adapte à la taille de l'écran.
+Une connexion internet est nécessaire pour les polices (Google Fonts).
+
+Modifier les textes
+-------------------
+Ouvrez config.js avec un éditeur de texte (Bloc-notes, TextEdit,
+VS Code…). Chaque texte est entre guillemets, par exemple :
+    prenom1: 'Sarah',
+Changez seulement ce qui est entre les guillemets, enregistrez,
+puis rechargez la page. Vous y trouverez notamment :
+  - prenom1, prenom2, initiale1, initiale2 (lettres du sceau)
+  - benediction, dateCourte, lieu, ville (la couverture)
+  - dateMariage : la date et l'heure exactes, pour le compte à rebours
+  - intro : le texte d'introduction
+  - lieuSection : description, recherche Google Maps, événement d'agenda
+  - journee : les 5 étapes [heure, moment, petite phrase]
+  - cadeau : la phrase, le texte et l'IBAN
+  - rsvp : tous les libellés du formulaire et les messages
+  - musique (true / false) et volume (de 0 à 1)
+Attention : si un texte contient une apostrophe, écrivez-la ’
+(apostrophe typographique, comme dans les exemples).
+
+À compléter
+-----------
+Les textes entre crochets ne sont pas encore remplis :
+[heure] dans la journée, [votre IBAN], [date] limite de réponse,
+et la description du lieu.
+
+Recevoir les réponses du formulaire
+-----------------------------------
+Par défaut, le formulaire affiche un remerciement mais N'ENVOIE RIEN.
+Créez un formulaire gratuit sur Formspree (formspree.io), copiez
+l'adresse donnée (https://formspree.io/f/xxxxxxx) et collez-la dans
+config.js, à la ligne :
+    adresseReponses: 'https://formspree.io/f/xxxxxxx'
+Vous recevrez : nom, présence, accompagné(e), nombre d'enfants,
+nombre de personnes, régimes alimentaires et message.
+
+Mettre l'invitation en ligne
+----------------------------
+Glissez le dossier entier sur https://app.netlify.com/drop
+(ou GitHub Pages) : vous obtenez un lien à envoyer aux invités.
+
+Changer une image
+-----------------
+Remplacez le fichier dans images/ par un fichier du même nom et du
+même format. Les 4 rabats de l'enveloppe (rabat-*.webp) sont découpés
+avec un fond transparent : pour les changer, il faut des images
+découpées de la même façon.
+
+La musique
+----------
+Une valse douce jouée en boîte à musique directement par le navigateur
+(aucun fichier audio). Elle démarre à l'ouverture de l'enveloppe ;
+le bouton rond en bas à droite permet de la couper.

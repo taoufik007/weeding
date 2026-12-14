@@ -1,0 +1,75 @@
+INVITATION DE MARIAGE « RIDEAU DE PERLES » — mode d'emploi
+==========================================================
+
+Contenu
+-------
+  index.html       la page de l'invitation
+  config.js        LES TEXTES PRINCIPAUX ET RÉGLAGES (le fichier à modifier)
+  invitation.js    les animations : rideau de perles interactif, jardin en 3D,
+                   musique, compte à rebours, enveloppe et formulaire
+  moteur.js        petit moteur qui applique les animations à la page
+  demarrage.js     lance l'invitation (textes, photos, taille d'écran)
+  images/          le jardin en 3 plans (fond, milieu, devant), le cadre,
+                   la table, la voiture, l'enveloppe, les roses
+
+Le rideau de perles est dessiné par le navigateur (aucune image) :
+on peut jouer avec du doigt, il s'ouvre avec le bouton « Ouvrir le rideau ».
+
+Pour la voir
+------------
+Double-cliquez sur index.html : elle s'ouvre dans votre navigateur.
+Elle est pensée pour le téléphone et s'adapte à la taille de l'écran.
+Une connexion internet est nécessaire pour les polices (Google Fonts).
+
+Le son
+------
+Aucun fichier audio : la boîte à musique est jouée directement par le
+navigateur à l'ouverture du rideau, et les perles tintent quand on les
+bouscule. Le bouton rond en bas à droite coupe la musique.
+Dans config.js : musique (true / false) et volume (de 0 à 1).
+
+Remplir les infos du couple
+---------------------------
+Ouvrez config.js avec un éditeur de texte (Bloc-notes, TextEdit,
+VS Code…). Tout en haut, dans « couple », remplissez :
+    n1, n2        les prénoms
+    dateCaps      la date affichée, ex. '3 octobre 2026'
+    venue, city   le lieu et la ville
+    address       l'adresse (facultative)
+    hours         les horaires, ex. '15 h 15 – 23 h 00'
+    rsvpBy        la date limite de réponse
+    dateMariage   ex. '2026-10-03T15:15:00+02:00' : le compte à rebours
+                  et le bouton « Agenda » l'utilisent
+Plus bas : le programme [heure, moment, petite phrase], le transport,
+le cadeau et le dress code.
+Les petits titres (« Les détails », « Transport »…) sont directement
+dans index.html si vous voulez les changer.
+Changez seulement ce qui est entre les guillemets, enregistrez,
+puis rechargez la page. Pour une apostrophe, utilisez ’ .
+
+Ajouter la photo du lieu
+------------------------
+Mettez-la dans le dossier images/ sous le nom exact :
+    photo-lieu.jpg     (elle s'affiche dans le cadre en relief)
+
+Recevoir les réponses du formulaire
+-----------------------------------
+Par défaut, le formulaire affiche un remerciement mais N'ENVOIE RIEN.
+Créez un formulaire gratuit sur Formspree (formspree.io), copiez
+l'adresse donnée (https://formspree.io/f/xxxxxxx) et collez-la dans
+config.js, à la ligne :
+    adresseReponses: 'https://formspree.io/f/xxxxxxx'
+Vous recevrez : nom, présence, nombre de personnes et message.
+
+Mettre l'invitation en ligne
+----------------------------
+Glissez le dossier entier sur https://app.netlify.com/drop
+(ou GitHub Pages) : vous obtenez un lien à envoyer aux invités.
+
+Le jardin en 3D
+---------------
+La photo du jardin est découpée en trois plans (jardin-fond.jpg,
+jardin-milieu.webp, jardin-devant.webp). À l'ouverture, la caméra
+glisse du coucher de soleil vers l'arche ; ensuite le jardin suit le
+doigt ou l'inclinaison du téléphone. Pour changer de jardin, il faut
+une nouvelle photo découpée de la même façon.

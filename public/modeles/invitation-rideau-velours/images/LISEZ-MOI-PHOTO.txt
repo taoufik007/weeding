@@ -1,0 +1,3 @@
+Déposez ici la photo des mariés sous le nom exact : photo-maries.jpg
+(format portrait conseillé, par exemple 900 × 1200 pixels).
+Elle s'affiche dans le cadre ciselé, avant le formulaire de réponse.

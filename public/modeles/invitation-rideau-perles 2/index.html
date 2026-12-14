@@ -1,0 +1,205 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Invitation de mariage</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&amp;family=Playfair+Display:ital@1&amp;display=swap">
+<style>
+body{margin:0}
+@keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(5px)}}
+.bob{animation:bob 2.2s ease-in-out infinite}
+@keyframes breathe{0%,100%{opacity:0.75}50%{opacity:1}}
+.breathe{animation:breathe 2.4s ease-in-out infinite}
+@keyframes rise{0%{transform:translateY(0);opacity:0}15%{opacity:0.95}100%{transform:translateY(-300px);opacity:0}}
+.rise{animation:rise 12s linear infinite}
+@keyframes sun{0%,100%{transform:scale(0.92);opacity:0.75}50%{transform:scale(1.08);opacity:1}}
+.sun{animation:sun 5s ease-in-out infinite}
+@media (prefers-reduced-motion: reduce){.bob,.breathe,.rise,.sun{animation:none}}
+.pf{width:100%;box-sizing:border-box;height:48px;padding:0 14px;border:1px solid #e0dccf;border-radius:6px;background-color:#fbfaf6;font-family:'Cormorant Garamond',serif;font-size:18px;color:#4f5538}
+.pf::placeholder{color:#a3a393}
+.pf:focus{outline:2px solid #5b6340;outline-offset:1px}
+textarea.pf{height:96px;padding:10px 14px;resize:vertical}
+</style>
+<style>
+html, body { margin: 0; height: 100%; overflow: hidden; background-color: #efe6d6; }
+#stage { position: fixed; left: 50%; top: 50%; width: 390px; height: 844px; overflow: hidden; transform: translate(-50%, -50%) scale(var(--k, 1)); }
+[hidden] { display: none !important; }
+.slot > img.photo { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
+</style>
+</head>
+<body>
+<!-- Tous les textes viennent de config.js : les modifier là-bas. -->
+<main id="stage" aria-label="Invitation de mariage">
+<div style="position: relative; width: 390px; height: 844px; overflow: hidden; background-color: #f5f2ea; color: #4f5538">
+  <div data-ref="setScroller" data-scroll="onScroll" style="position: absolute; inset: 0; overflow-x: hidden; overflow-y: var(--scrollY)">
+
+    <section style="position: relative; width: 390px; height: 844px; overflow: hidden">
+      <div data-ref="setScene" aria-hidden="true" style="position: absolute; inset: 0; overflow: hidden; background-color: #e9dcc6">
+        <div style="position: absolute; inset: 0; transform: scale(var(--camZoom)); transform-origin: 50% 60%; transition: transform 9000ms cubic-bezier(0.45, 0, 0.25, 1)">
+          <div style="position: absolute; left: 0; top: 0; transform: translateX(calc(var(--camFar) * 1px)); transition: transform 9000ms cubic-bezier(0.45, 0, 0.25, 1)">
+            <div style="position: absolute; left: 0; top: 0; transform: translate(calc(var(--px, 0) * -4px), calc(var(--py, 0) * -3px)); transition: transform 700ms cubic-bezier(0.2, 0.7, 0.3, 1)">
+              <img src="images/jardin-fond.jpg" alt="" style="position: absolute; left: 0; top: 0; width: 1500px; height: 844px; max-width: none; display: block">
+              <div class="sun" style="position: absolute; left: -10px; top: 250px; width: 130px; height: 130px; border-radius: 65px; background-image: radial-gradient(circle, rgba(255, 244, 205, 0.95) 0%, rgba(255, 214, 140, 0.5) 35%, rgba(255, 200, 120, 0) 70%)"></div>
+            </div>
+          </div>
+          <div style="position: absolute; left: 0; top: 0; transform: translateX(calc(var(--camMid) * 1px)); transition: transform 9000ms cubic-bezier(0.45, 0, 0.25, 1)">
+            <div style="position: absolute; left: 0; top: 0; transform: translate(calc(var(--px, 0) * -9px), calc(var(--py, 0) * -6px)); transition: transform 700ms cubic-bezier(0.2, 0.7, 0.3, 1)">
+              <img src="images/jardin-milieu.webp" alt="" style="position: absolute; left: 0; top: 0; width: 1500px; height: 844px; max-width: none; display: block">
+            </div>
+          </div>
+          <div style="position: absolute; left: 0; top: 0; transform: translateX(calc(var(--camNear) * 1px)); transition: transform 9000ms cubic-bezier(0.45, 0, 0.25, 1)">
+            <div style="position: absolute; left: 0; top: 0; transform: translate(calc(var(--px, 0) * -18px), calc(var(--py, 0) * -10px)); transition: transform 700ms cubic-bezier(0.2, 0.7, 0.3, 1)">
+              <img src="images/jardin-devant.webp" alt="" style="position: absolute; left: 0; top: 0; width: 1500px; height: 844px; max-width: none; display: block">
+            </div>
+          </div>
+        </div>
+        <div class="rise" style="position: absolute; left: 70px; top: 560px; width: 5px; height: 5px; border-radius: 3px; background-color: #fff1c8; box-shadow: 0 0 8px 3px rgba(255, 220, 150, 0.7)"></div>
+        <div class="rise" style="position: absolute; left: 300px; top: 620px; width: 4px; height: 4px; border-radius: 2px; background-color: #fff1c8; box-shadow: 0 0 7px 3px rgba(255, 220, 150, 0.6); animation-delay: -4s"></div>
+        <div class="rise" style="position: absolute; left: 190px; top: 700px; width: 5px; height: 5px; border-radius: 3px; background-color: #fff1c8; box-shadow: 0 0 8px 3px rgba(255, 220, 150, 0.7); animation-delay: -8s"></div>
+        <div class="rise" style="position: absolute; left: 250px; top: 520px; width: 3px; height: 3px; border-radius: 2px; background-color: #fff1c8; box-shadow: 0 0 6px 2px rgba(255, 220, 150, 0.6); animation-delay: -2s"></div>
+        <div style="position: absolute; inset: 0; background-image: linear-gradient(180deg, rgba(245, 242, 234, 0) 50%, rgba(245, 242, 234, 0.7) 68%, rgba(245, 242, 234, 0.94) 84%, #f5f2ea 100%)"></div>
+      </div>
+      <div style="position: absolute; left: 24px; right: 24px; top: 598px; display: flex; flex-direction: column; align-items: center; text-align: center">
+        <div style="font-family: 'Cormorant Garamond', serif; font-weight: 500; text-transform: uppercase; letter-spacing: 0.32em; font-size: 12px; line-height: 16px; color: #7f8170; opacity: var(--heroO); transform: translateY(calc(var(--heroY) * 1px)); transition: opacity 1300ms ease 300ms, transform 1300ms ease 300ms"><span data-t="nousNousMarions"></span></div>
+        <h1 style="margin: 10px 0 0 0; font-family: 'Playfair Display', serif; font-style: italic; font-weight: 400; font-size: 40px; line-height: 48px; color: #5b6340; text-shadow: 0 0 18px rgba(255, 252, 244, 0.9); opacity: var(--heroO); transform: translateY(calc(var(--heroY) * 1px)); transition: opacity 1300ms ease 800ms, transform 1300ms ease 800ms"><span data-bind="c.names"></span></h1>
+        <div style="margin-top: 8px; font-family: 'Cormorant Garamond', serif; font-weight: 500; text-transform: uppercase; letter-spacing: 0.32em; font-size: 13px; line-height: 18px; color: #4f5538; opacity: var(--heroO); transform: translateY(calc(var(--heroY) * 1px)); transition: opacity 1300ms ease 1200ms, transform 1300ms ease 1200ms"><span data-bind="c.dateCaps"></span></div>
+      </div>
+      <div style="position: absolute; left: 0; right: 0; top: 774px; display: flex; flex-direction: column; align-items: center; gap: 4px; pointer-events: none; opacity: var(--heroO); transform: translateY(calc(var(--heroY) * 1px)); transition: opacity 1300ms ease 2300ms, transform 1300ms ease 2300ms">
+        <div style="font-family: 'Cormorant Garamond', serif; font-weight: 500; text-transform: uppercase; letter-spacing: 0.32em; font-size: 10px; line-height: 14px; color: #7f8170">Faites défiler</div>
+        <svg class="bob" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#7f8170" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M6 13l6 6 6-6"></path></svg>
+      </div>
+      <canvas data-ref="setCurtain" aria-hidden="true" style="position: absolute; left: 0; top: 0; width: 390px; height: 844px; touch-action: none; cursor: grab; pointer-events: var(--curPE)"></canvas>
+      <div style="position: absolute; left: 0; right: 0; top: 628px; display: flex; flex-direction: column; align-items: center; gap: 12px; pointer-events: none; opacity: var(--hintO); transition: opacity 500ms ease">
+        <div style="padding: 6px 14px; border-radius: 14px; background-color: rgba(245, 242, 234, 0.55); font-family: 'Cormorant Garamond', serif; font-style: italic; font-weight: 400; font-size: 17px; line-height: 22px; color: #4f5538"><span data-t="ouverture.indice"></span></div>
+        <div data-if="closed" style="display: contents">
+          <button type="button" data-click="openEnvelope" class="breathe" style="pointer-events: auto; height: 48px; padding: 0 30px; border: 0; border-radius: 26px; background-color: rgba(245, 242, 234, 0.88); box-shadow: 0 6px 18px rgba(80, 70, 50, 0.18); font-family: 'Cormorant Garamond', serif; font-weight: 500; text-transform: uppercase; letter-spacing: 0.32em; font-size: 13px; line-height: 16px; color: #4f5538; cursor: pointer"><span data-t="ouverture.bouton"></span></button>
+        </div>
+      </div>
+    </section>
+
+    <section data-sec="cd" style="padding: 40px 30px 30px 30px; display: flex; flex-direction: column; align-items: center; text-align: center">
+      <div style="font-family: 'Cormorant Garamond', serif; font-style: italic; font-weight: 400; font-size: 30px; line-height: 36px; color: #4f5538; opacity: var(--seen-cd); transform: translateY(calc(var(--seenY-cd) * 1px)); transition: opacity 1100ms ease 0ms, transform 1100ms cubic-bezier(0.2, 0.7, 0.2, 1) 0ms">Plus que</div>
+      <div role="timer" data-attr-aria-label="cdLabel" style="margin-top: 6px; font-family: 'Cormorant Garamond', serif; font-weight: 500; font-size: 64px; line-height: 70px; color: #4f5538; font-variant-numeric: lining-nums; opacity: var(--seen-cd); transform: translateY(calc(var(--seenY-cd) * 1px)); transition: opacity 1100ms ease 150ms, transform 1100ms cubic-bezier(0.2, 0.7, 0.2, 1) 150ms"><span data-bind="cdDays"></span></div>
+      <div style="margin-top: 4px; font-family: 'Cormorant Garamond', serif; font-weight: 500; text-transform: uppercase; letter-spacing: 0.32em; font-size: 11px; line-height: 16px; color: #a3a393; opacity: var(--seen-cd); transform: translateY(calc(var(--seenY-cd) * 1px)); transition: opacity 1100ms ease 150ms, transform 1100ms cubic-bezier(0.2, 0.7, 0.2, 1) 150ms"><span data-bind="cdDaysLabel"></span></div>
+      <div aria-hidden="true" style="margin-top: 14px; font-family: 'Cormorant Garamond', serif; font-weight: 500; font-size: 15px; line-height: 20px; letter-spacing: 0.08em; color: #7f8170; opacity: var(--seen-cd); transform: translateY(calc(var(--seenY-cd) * 1px)); transition: opacity 1100ms ease 300ms, transform 1100ms cubic-bezier(0.2, 0.7, 0.2, 1) 300ms"><span data-bind="cdRest"></span></div>
+    </section>
+
+    <section data-sec="details" style="padding: 40px 30px 20px 30px; display: flex; flex-direction: column; align-items: center; text-align: center">
+      <h2 style="margin: 0; font-family: 'Cormorant Garamond', serif; font-style: italic; font-weight: 400; font-size: 46px; line-height: 52px; color: #4f5538; opacity: var(--seen-details); transform: translateY(calc(var(--seenY-details) * 1px)); transition: opacity 1100ms ease 0ms, transform 1100ms cubic-bezier(0.2, 0.7, 0.2, 1) 0ms">Les détails</h2><div style="margin-top: 4px; font-family: 'Cormorant Garamond', serif; font-weight: 500; text-transform: uppercase; letter-spacing: 0.32em; font-size: 11px; line-height: 16px; color: #a3a393; opacity: var(--seen-details); transform: translateY(calc(var(--seenY-details) * 1px)); transition: opacity 1100ms ease 100ms, transform 1100ms cubic-bezier(0.2, 0.7, 0.2, 1) 100ms">Quand &amp; où</div>
+      <div style="position: relative; margin-top: 26px; width: 319px; height: 391px; opacity: var(--seen-details); transform: translateY(calc(var(--seenY-details) * 1px)); transition: opacity 1100ms ease 300ms, transform 1100ms cubic-bezier(0.2, 0.7, 0.2, 1) 300ms">
+        <img src="images/cadre.jpg" alt="" style="position: absolute; inset: 0; width: 319px; height: 391px; display: block">
+        <div class="slot" data-photo="photo-lieu.jpg" style="position: absolute; left: 58.9px; top: 54.7px; width: 206.2px; height: 282.6px; border-radius: 4px; overflow: hidden; background-color: #e8e2d6; box-shadow: inset 0 1px 4px rgba(80, 70, 50, 0.25); display: flex; align-items: center; justify-content: center; font-family: 'Cormorant Garamond', serif; font-weight: 500; font-size: 15px; color: #7f8170">Photo du lieu</div>
+      </div>
+      <h3 style="margin: 24px 0 0 0; font-family: 'Cormorant Garamond', serif; font-style: italic; font-weight: 400; font-size: 36px; line-height: 42px; color: #4f5538; opacity: var(--seen-details); transform: translateY(calc(var(--seenY-details) * 1px)); transition: opacity 1100ms ease 450ms, transform 1100ms cubic-bezier(0.2, 0.7, 0.2, 1) 450ms">Le lieu</h3>
+      <div style="margin-top: 8px; font-family: 'Cormorant Garamond', serif; font-weight: 500; text-transform: uppercase; letter-spacing: 0.32em; font-size: 15px; line-height: 20px; letter-spacing: 0.22em; color: #4f5538; opacity: var(--seen-details); transform: translateY(calc(var(--seenY-details) * 1px)); transition: opacity 1100ms ease 450ms, transform 1100ms cubic-bezier(0.2, 0.7, 0.2, 1) 450ms"><span data-bind="c.venue"></span></div>
+      <div style="margin-top: 10px; font-family: 'Cormorant Garamond', serif; font-weight: 500; font-size: 17px; line-height: 22px; color: #7f8170; opacity: var(--seen-details); transform: translateY(calc(var(--seenY-details) * 1px)); transition: opacity 1100ms ease 450ms, transform 1100ms cubic-bezier(0.2, 0.7, 0.2, 1) 450ms"><span data-bind="c.cityLine"></span></div>
+      <div style="margin-top: 8px; display: flex; align-items: center; gap: 8px; font-family: 'Cormorant Garamond', serif; font-weight: 500; font-size: 17px; line-height: 22px; color: #4f5538; opacity: var(--seen-details); transform: translateY(calc(var(--seenY-details) * 1px)); transition: opacity 1100ms ease 450ms, transform 1100ms cubic-bezier(0.2, 0.7, 0.2, 1) 450ms"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><circle cx="12" cy="12" r="9"></circle><path d="M12 7v5l3 2"></path></svg><span data-bind="c.hours"></span></div>
+      <div style="margin-top: 20px; display: flex; gap: 12px; opacity: var(--seen-details); transform: translateY(calc(var(--seenY-details) * 1px)); transition: opacity 1100ms ease 600ms, transform 1100ms cubic-bezier(0.2, 0.7, 0.2, 1) 600ms">
+        <a data-attr-href="mapUrl" target="_blank" rel="noopener" style="display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 46px; padding: 0 18px; border: 0; border-radius: 6px; background-color: #5b6340; color: #f5f2ea; font-family: 'Cormorant Garamond', serif; font-weight: 500; font-size: 16px; text-decoration: none; cursor: pointer"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-6.1-7-11a7 7 0 0 1 14 0c0 4.9-7 11-7 11z"></path><circle cx="12" cy="10" r="2.5"></circle></svg>Itinéraire</a>
+        <a data-attr-href="gcalUrl" target="_blank" rel="noopener" style="display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 46px; padding: 0 18px; border: 0; border-radius: 6px; background-color: #5b6340; color: #f5f2ea; font-family: 'Cormorant Garamond', serif; font-weight: 500; font-size: 16px; text-decoration: none; cursor: pointer"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="5" width="16" height="15" rx="2"></rect><path d="M4 10h16M9 3v4M15 3v4"></path></svg>Agenda</a>
+      </div>
+    </section>
+
+    <section data-sec="day" style="padding: 60px 26px 20px 26px; display: flex; flex-direction: column; align-items: center; text-align: center">
+      <img src="images/table.jpg" alt="" style="width: 262px; height: auto; display: block; margin-bottom: 10px; opacity: var(--seen-day); transform: translateY(calc(var(--seenY-day) * 1px)); transition: opacity 1100ms ease 0ms, transform 1100ms cubic-bezier(0.2, 0.7, 0.2, 1) 0ms">
+      <h2 style="margin: 0; font-family: 'Cormorant Garamond', serif; font-style: italic; font-weight: 400; font-size: 46px; line-height: 52px; color: #4f5538; opacity: var(--seen-day); transform: translateY(calc(var(--seenY-day) * 1px)); transition: opacity 1100ms ease 100ms, transform 1100ms cubic-bezier(0.2, 0.7, 0.2, 1) 100ms">Le programme</h2><div style="margin-top: 4px; font-family: 'Cormorant Garamond', serif; font-weight: 500; text-transform: uppercase; letter-spacing: 0.32em; font-size: 11px; line-height: 16px; color: #a3a393; opacity: var(--seen-day); transform: translateY(calc(var(--seenY-day) * 1px)); transition: opacity 1100ms ease 200ms, transform 1100ms cubic-bezier(0.2, 0.7, 0.2, 1) 200ms">La journée</div>
+      <div style="margin-top: 26px; width: 100%"><div style="display: grid; grid-template-columns: 96px minmax(0, 1fr); column-gap: 14px; padding: 18px 4px; border-top: 1px solid #e3dfd3; text-align: left; opacity: var(--seen-day); transform: translateY(calc(var(--seenY-day) * 1px)); transition: opacity 1100ms ease 200ms, transform 1100ms cubic-bezier(0.2, 0.7, 0.2, 1) 200ms"><div style="font-family: 'Cormorant Garamond', serif; font-weight: 500; text-transform: uppercase; letter-spacing: 0.32em; letter-spacing: 0.18em; font-size: 13px; line-height: 22px; color: #a3a393"><span data-t="programme.0.0"></span></div><div><div style="font-family: 'Cormorant Garamond', serif; font-weight: 500; font-variant: small-caps; letter-spacing: 0.04em; font-size: 21px; line-height: 24px; color: #4f5538"><span data-t="programme.0.1"></span></div><div style="margin-top: 4px; font-family: 'Cormorant Garamond', serif; font-weight: 500; font-size: 16px; line-height: 21px; color: #7f8170"><span data-t="programme.0.2"></span></div></div></div><div style="display: grid; grid-template-columns: 96px minmax(0, 1fr); column-gap: 14px; padding: 18px 4px; border-top: 1px solid #e3dfd3; text-align: left; opacity: var(--seen-day); transform: translateY(calc(var(--seenY-day) * 1px)); transition: opacity 1100ms ease 310ms, transform 1100ms cubic-bezier(0.2, 0.7, 0.2, 1) 310ms"><div style="font-family: 'Cormorant Garamond', serif; font-weight: 500; text-transform: uppercase; letter-spacing: 0.32em; letter-spacing: 0.18em; font-size: 13px; line-height: 22px; color: #a3a393"><span data-t="programme.1.0"></span></div><div><div style="font-family: 'Cormorant Garamond', serif; font-weight: 500; font-variant: small-caps; letter-spacing: 0.04em; font-size: 21px; line-height: 24px; color: #4f5538"><span data-t="programme.1.1"></span></div><div style="margin-top: 4px; font-family: 'Cormorant Garamond', serif; font-weight: 500; font-size: 16px; line-height: 21px; color: #7f8170"><span data-t="programme.1.2"></span></div></div></div><div style="display: grid; grid-template-columns: 96px minmax(0, 1fr); column-gap: 14px; padding: 18px 4px; border-top: 1px solid #e3dfd3; text-align: left; opacity: var(--seen-day); transform: translateY(calc(var(--seenY-day) * 1px)); transition: opacity 1100ms ease 420ms, transform 1100ms cubic-bezier(0.2, 0.7, 0.2, 1) 420ms"><div style="font-family: 'Cormorant Garamond', serif; font-weight: 500; text-transform: uppercase; letter-spacing: 0.32em; letter-spacing: 0.18em; font-size: 13px; line-height: 22px; color: #a3a393"><span data-t="programme.2.0"></span></div><div><div style="font-family: 'Cormorant Garamond', serif; font-weight: 500; font-variant: small-caps; letter-spacing: 0.04em; font-size: 21px; line-height: 24px; color: #4f5538"><span data-t="programme.2.1"></span></div><div style="margin-top: 4px; font-family: 'Cormorant Garamond', serif; font-weight: 500; font-size: 16px; line-height: 21px; color: #7f8170"><span data-t="programme.2.2"></span></div></div></div><div style="display: grid; grid-template-columns: 96px minmax(0, 1fr); column-gap: 14px; padding: 18px 4px; border-top: 1px solid #e3dfd3; text-align: left; opacity: var(--seen-day); transform: translateY(calc(var(--seenY-day) * 1px)); transition: opacity 1100ms ease 530ms, transform 1100ms cubic-bezier(0.2, 0.7, 0.2, 1) 530ms"><div style="font-family: 'Cormorant Garamond', serif; font-weight: 500; text-transform: uppercase; letter-spacing: 0.32em; letter-spacing: 0.18em; font-size: 13px; line-height: 22px; color: #a3a393"><span data-t="programme.3.0"></span></div><div><div style="font-family: 'Cormorant Garamond', serif; font-weight: 500; font-variant: small-caps; letter-spacing: 0.04em; font-size: 21px; line-height: 24px; color: #4f5538"><span data-t="programme.3.1"></span></div><div style="margin-top: 4px; font-family: 'Cormorant Garamond', serif; font-weight: 500; font-size: 16px; line-height: 21px; color: #7f8170"><span data-t="programme.3.2"></span></div></div></div><div style="display: grid; grid-template-columns: 96px minmax(0, 1fr); column-gap: 14px; padding: 18px 4px; border-top: 1px solid #e3dfd3; text-align: left; opacity: var(--seen-day); transform: translateY(calc(var(--seenY-day) * 1px)); transition: opacity 1100ms ease 640ms, transform 1100ms cubic-bezier(0.2, 0.7, 0.2, 1) 640ms"><div style="font-family: 'Cormorant Garamond', serif; font-weight: 500; text-transform: uppercase; letter-spacing: 0.32em; letter-spacing: 0.18em; font-size: 13px; line-height: 22px; color: #a3a393"><span data-t="programme.4.0"></span></div><div><div style="font-family: 'Cormorant Garamond', serif; font-weight: 500; font-variant: small-caps; letter-spacing: 0.04em; font-size: 21px; line-height: 24px; color: #4f5538"><span data-t="programme.4.1"></span></div><div style="margin-top: 4px; font-family: 'Cormorant Garamond', serif; font-weight: 500; font-size: 16px; line-height: 21px; color: #7f8170"><span data-t="programme.4.2"></span></div></div></div><div style="border-top: 1px solid #e3dfd3"></div></div>
+    </section>
+
+    <section data-sec="trans" style="padding: 60px 30px 20px 30px; display: flex; flex-direction: column; align-items: center; text-align: center; overflow: hidden">
+      <img src="images/voiture.jpg" alt="" style="width: 158px; height: auto; display: block; margin-bottom: 14px; opacity: var(--seen-trans); transform: translateX(calc(var(--carX) * 1px)); transition: transform 2200ms cubic-bezier(0.2, 0.8, 0.25, 1), opacity 600ms ease">
+      <h2 style="margin: 0; font-family: 'Cormorant Garamond', serif; font-style: italic; font-weight: 400; font-size: 46px; line-height: 52px; color: #4f5538; opacity: var(--seen-trans); transform: translateY(calc(var(--seenY-trans) * 1px)); transition: opacity 1100ms ease 300ms, transform 1100ms cubic-bezier(0.2, 0.7, 0.2, 1) 300ms">Transport</h2><div style="margin-top: 4px; font-family: 'Cormorant Garamond', serif; font-weight: 500; text-transform: uppercase; letter-spacing: 0.32em; font-size: 11px; line-height: 16px; color: #a3a393; opacity: var(--seen-trans); transform: translateY(calc(var(--seenY-trans) * 1px)); transition: opacity 1100ms ease 400ms, transform 1100ms cubic-bezier(0.2, 0.7, 0.2, 1) 400ms">Comment venir</div>
+      <div style="margin-top: 22px; font-family: 'Cormorant Garamond', serif; font-weight: 500; text-transform: uppercase; letter-spacing: 0.32em; font-size: 12px; line-height: 16px; letter-spacing: 0.24em; color: #4f5538; opacity: var(--seen-trans); transform: translateY(calc(var(--seenY-trans) * 1px)); transition: opacity 1100ms ease 300ms, transform 1100ms cubic-bezier(0.2, 0.7, 0.2, 1) 300ms">En voiture</div>
+      <p style="margin: 10px 0 0 0; font-family: 'Cormorant Garamond', serif; font-weight: 500; font-size: 18px; line-height: 27px; color: #7f8170; opacity: var(--seen-trans); transform: translateY(calc(var(--seenY-trans) * 1px)); transition: opacity 1100ms ease 300ms, transform 1100ms cubic-bezier(0.2, 0.7, 0.2, 1) 300ms"><span data-t="transport.texte"></span></p>
+    </section>
+
+    <section data-sec="gift" style="padding: 60px 30px 20px 30px; display: flex; flex-direction: column; align-items: center; text-align: center">
+      <h2 style="margin: 0; font-family: 'Cormorant Garamond', serif; font-style: italic; font-weight: 400; font-size: 46px; line-height: 52px; color: #4f5538; opacity: var(--seen-gift); transform: translateY(calc(var(--seenY-gift) * 1px)); transition: opacity 1100ms ease 0ms, transform 1100ms cubic-bezier(0.2, 0.7, 0.2, 1) 0ms">Cadeau</h2><div style="margin-top: 4px; font-family: 'Cormorant Garamond', serif; font-weight: 500; text-transform: uppercase; letter-spacing: 0.32em; font-size: 11px; line-height: 16px; color: #a3a393; opacity: var(--seen-gift); transform: translateY(calc(var(--seenY-gift) * 1px)); transition: opacity 1100ms ease 100ms, transform 1100ms cubic-bezier(0.2, 0.7, 0.2, 1) 100ms">Si vous souhaitez participer</div>
+      <div style="margin-top: 22px; opacity: var(--seen-gift); transform: translateY(calc(var(--seenY-gift) * 1px)); transition: opacity 1100ms ease 300ms, transform 1100ms cubic-bezier(0.2, 0.7, 0.2, 1) 300ms"><svg aria-hidden="true" width="120" height="12" viewBox="0 0 120 12" fill="none" stroke="#a3a393" stroke-width="1"><path d="M0 6h50M70 6h50"></path><circle cx="60" cy="6" r="3"></circle></svg></div>
+      <p style="margin: 18px 0 0 0; font-family: 'Cormorant Garamond', serif; font-weight: 500; font-size: 18px; line-height: 28px; color: #7f8170; opacity: var(--seen-gift); transform: translateY(calc(var(--seenY-gift) * 1px)); transition: opacity 1100ms ease 300ms, transform 1100ms cubic-bezier(0.2, 0.7, 0.2, 1) 300ms"><span data-t="cadeau.texte"></span></p>
+    </section>
+
+    <section data-sec="dress" style="padding: 60px 26px 20px 26px; display: flex; flex-direction: column; align-items: center; text-align: center">
+      <h2 style="margin: 0; font-family: 'Cormorant Garamond', serif; font-style: italic; font-weight: 400; font-size: 46px; line-height: 52px; color: #4f5538; opacity: var(--seen-dress); transform: translateY(calc(var(--seenY-dress) * 1px)); transition: opacity 1100ms ease 0ms, transform 1100ms cubic-bezier(0.2, 0.7, 0.2, 1) 0ms">Dress code</h2><div style="margin-top: 4px; font-family: 'Cormorant Garamond', serif; font-weight: 500; text-transform: uppercase; letter-spacing: 0.32em; font-size: 11px; line-height: 16px; color: #a3a393; opacity: var(--seen-dress); transform: translateY(calc(var(--seenY-dress) * 1px)); transition: opacity 1100ms ease 100ms, transform 1100ms cubic-bezier(0.2, 0.7, 0.2, 1) 100ms">Que porter</div>
+      <div style="margin-top: 24px; width: 100%; box-sizing: border-box; padding: 28px 22px; border-radius: 22px; background-color: #fbfaf6; box-shadow: 0 10px 30px rgba(90, 85, 60, 0.08); opacity: var(--seen-dress); transform: translateY(calc(var(--seenY-dress) * 1px)); transition: opacity 1100ms ease 300ms, transform 1100ms cubic-bezier(0.2, 0.7, 0.2, 1) 300ms">
+        <div style="font-family: 'Cormorant Garamond', serif; font-weight: 500; text-transform: uppercase; letter-spacing: 0.32em; font-size: 16px; line-height: 22px; letter-spacing: 0.24em; color: #4f5538"><span data-t="dressCode.tenue"></span></div>
+        <p style="margin: 12px 0 0 0; font-family: 'Cormorant Garamond', serif; font-weight: 500; font-size: 17px; line-height: 25px; color: #7f8170"><span data-t="dressCode.precisions"></span></p>
+        <p style="margin: 14px 0 0 0; font-family: 'Cormorant Garamond', serif; font-style: italic; font-weight: 400; font-size: 16px; line-height: 22px; color: #7f8170"><span data-t="dressCode.consigne"></span></p>
+      </div>
+    </section>
+
+    <section data-sec="rsvp" style="padding: 60px 26px 20px 26px; display: flex; flex-direction: column; align-items: center; text-align: center">
+      <h2 style="margin: 0; font-family: 'Cormorant Garamond', serif; font-style: italic; font-weight: 400; font-size: 50px; line-height: 56px; color: #4f5538; opacity: var(--seen-rsvp); transform: translateY(calc(var(--seenY-rsvp) * 1px)); transition: opacity 1100ms ease 0ms, transform 1100ms cubic-bezier(0.2, 0.7, 0.2, 1) 0ms">RSVP</h2><div style="margin-top: 4px; font-family: 'Cormorant Garamond', serif; font-weight: 500; text-transform: uppercase; letter-spacing: 0.32em; font-size: 11px; line-height: 16px; color: #a3a393; opacity: var(--seen-rsvp); transform: translateY(calc(var(--seenY-rsvp) * 1px)); transition: opacity 1100ms ease 100ms, transform 1100ms cubic-bezier(0.2, 0.7, 0.2, 1) 100ms">Merci de répondre</div>
+      <p style="margin: 10px 0 0 0; font-family: 'Cormorant Garamond', serif; font-weight: 500; font-size: 16px; line-height: 22px; color: #7f8170; opacity: var(--seen-rsvp); transform: translateY(calc(var(--seenY-rsvp) * 1px)); transition: opacity 1100ms ease 0ms, transform 1100ms cubic-bezier(0.2, 0.7, 0.2, 1) 0ms">Merci de répondre avant le <span data-bind="c.rsvpBy"></span>.</p>
+      <div style="height: calc(var(--envH) * 1px); overflow: hidden; transition: height 900ms cubic-bezier(0.4, 0, 0.2, 1); opacity: var(--seen-rsvp); transform: translateY(calc(var(--seenY-rsvp) * 1px)); transition: opacity 1100ms ease 300ms, transform 1100ms cubic-bezier(0.2, 0.7, 0.2, 1) 300ms">
+        <div style="display: flex; flex-direction: column; align-items: center; padding-top: 26px; opacity: var(--envImgO); transform: translateY(calc(var(--envImgY) * 1px)) scale(var(--envImgS)); transition: opacity 600ms ease, transform 800ms ease">
+          <img src="images/enveloppe.jpg" alt="" style="width: 190px; height: auto; display: block">
+          <button type="button" data-click="openRsvp" style="margin-top: 30px; height: 48px; padding: 0 30px; border: 0; border-radius: 6px; background-color: #5b6340; color: #f5f2ea; font-family: 'Cormorant Garamond', serif; font-weight: 500; text-transform: uppercase; letter-spacing: 0.32em; font-size: 13px; letter-spacing: 0.24em; cursor: pointer">Ouvrir le RSVP</button>
+        </div>
+      </div>
+      <div data-if="showForm" style="display: contents">
+        <div style="width: 100%; text-align: left; opacity: var(--formO); transform: translateY(calc(var(--formY) * 1px)); transition: opacity 700ms ease 150ms, transform 700ms ease 150ms">
+          <div data-if="formOpen" style="display: contents">
+            <form data-submit="submit" style="margin-top: 22px; display: flex; flex-direction: column; gap: 20px">
+              <fieldset style="margin: 0; padding: 0; border: 0; display: flex; flex-direction: column; gap: 6px">
+                <legend style="padding: 0; margin-bottom: 8px; font-family: 'Cormorant Garamond', serif; font-weight: 500; font-size: 17px; line-height: 22px; color: #4f5538">Serez-vous des nôtres ?</legend>
+                <div style="display: flex; gap: 22px; flex-wrap: wrap">
+                  <label style="display: flex; align-items: center; gap: 8px; min-height: 40px; font-family: 'Cormorant Garamond', serif; font-weight: 500; font-size: 17px; color: #4f5538; cursor: pointer"><input type="radio" name="pr-att" data-attr-checked="attYes" data-change="pickYes" style="width: 18px; height: 18px; margin: 0; accent-color: #5b6340">Oui, avec joie</label>
+                  <label style="display: flex; align-items: center; gap: 8px; min-height: 40px; font-family: 'Cormorant Garamond', serif; font-weight: 500; font-size: 17px; color: #4f5538; cursor: pointer"><input type="radio" name="pr-att" data-attr-checked="attNo" data-change="pickNo" style="width: 18px; height: 18px; margin: 0; accent-color: #5b6340">Hélas, non</label>
+                </div>
+              </fieldset>
+              <div style="display: flex; flex-direction: column; gap: 8px"><label for="pr-name" style="font-family: 'Cormorant Garamond', serif; font-weight: 500; font-size: 17px; line-height: 22px; color: #4f5538">Nom complet</label><input id="pr-name" class="pf" type="text" autocomplete="name" placeholder="Votre nom" data-attr-value="rName" data-change="setName"></div>
+              <div data-if="showYes" style="display: contents">
+                <div style="display: flex; align-items: center; justify-content: space-between; gap: 12px">
+                  <div id="pr-n-l" style="font-family: 'Cormorant Garamond', serif; font-weight: 500; font-size: 17px; line-height: 22px; color: #4f5538">Nombre de personnes</div>
+                  <div role="group" aria-labelledby="pr-n-l" style="display: flex; align-items: center; gap: 12px">
+                    <button type="button" aria-label="Une personne de moins" data-click="minus" style="width: 44px; height: 44px; border-radius: 22px; border: 1px solid #d8d4c6; background-color: #fbfaf6; color: #4f5538; font-size: 20px; cursor: pointer; opacity: var(--minusO)">−</button>
+                    <div aria-live="polite" style="min-width: 22px; text-align: center; font-family: 'Cormorant Garamond', serif; font-weight: 500; font-size: 22px; color: #4f5538"><span data-bind="people"></span></div>
+                    <button type="button" aria-label="Une personne de plus" data-click="plus" style="width: 44px; height: 44px; border-radius: 22px; border: 1px solid #d8d4c6; background-color: #fbfaf6; color: #4f5538; font-size: 20px; cursor: pointer">+</button>
+                  </div>
+                </div>
+              </div>
+              <div style="display: flex; flex-direction: column; gap: 8px"><label for="pr-msg" style="font-family: 'Cormorant Garamond', serif; font-weight: 500; font-size: 17px; line-height: 22px; color: #4f5538">Message (facultatif)</label><textarea id="pr-msg" class="pf" data-attr-value="rMsg" data-change="setMsg"></textarea></div>
+              <div data-if="hasErr" style="display: contents"><div role="alert" style="font-family: 'Cormorant Garamond', serif; font-weight: 500; font-size: 16px; line-height: 22px; color: #9a3b2e"><span data-bind="rErr"></span></div></div>
+              <button type="submit" style="height: 50px; border: 0; border-radius: 6px; background-color: #5b6340; color: #f5f2ea; display: flex; align-items: center; justify-content: center; gap: 10px; font-family: 'Cormorant Garamond', serif; font-weight: 500; font-size: 17px; cursor: pointer"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M22 2L11 13"></path><path d="M22 2l-7 20-4-9-9-4 20-7z"></path></svg>Envoyer ma réponse</button>
+            </form>
+          </div>
+          <div data-if="rSent" style="display: contents">
+            <div role="status" style="margin-top: 22px; padding: 26px 20px; border-radius: 18px; background-color: #fbfaf6; display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center">
+              <div style="font-family: 'Cormorant Garamond', serif; font-style: italic; font-weight: 400; font-size: 28px; line-height: 34px; color: #4f5538"><span data-bind="thanksTitle"></span></div>
+              <div style="font-family: 'Cormorant Garamond', serif; font-weight: 500; font-size: 17px; line-height: 24px; color: #7f8170"><span data-bind="thanksText"></span></div>
+              <button type="button" data-click="editAnswer" style="height: 44px; padding: 0 14px; border: 0; background-color: transparent; font-family: 'Cormorant Garamond', serif; font-weight: 500; font-size: 16px; color: #5b6340; text-decoration: underline; cursor: pointer">Modifier ma réponse</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section data-sec="end" style="padding: 60px 0 0 0; display: flex; flex-direction: column; align-items: center; text-align: center">
+      <div style="font-family: 'Playfair Display', serif; font-style: italic; font-weight: 400; font-size: 42px; line-height: 52px; color: #5b6340; opacity: var(--seen-end); transform: translateY(calc(var(--seenY-end) * 1px)); transition: opacity 1100ms ease 0ms, transform 1100ms cubic-bezier(0.2, 0.7, 0.2, 1) 0ms"><span data-bind="c.names"></span></div>
+      <div style="margin-top: 6px; font-family: 'Cormorant Garamond', serif; font-weight: 500; text-transform: uppercase; letter-spacing: 0.32em; font-size: 13px; line-height: 18px; letter-spacing: 0.2em; color: #7f8170; opacity: var(--seen-end); transform: translateY(calc(var(--seenY-end) * 1px)); transition: opacity 1100ms ease 0ms, transform 1100ms cubic-bezier(0.2, 0.7, 0.2, 1) 0ms"><span data-bind="c.dateCaps"></span></div>
+      <img src="images/roses.jpg" alt="" style="margin-top: 26px; width: 390px; height: auto; display: block">
+      <div style="width: 390px; padding: 26px 0 90px 0; display: flex; flex-direction: column; align-items: center; gap: 14px">
+        <button type="button" data-click="replay" style="height: 44px; padding: 0 20px; border-radius: 22px; border: 1px solid #d8d4c6; background-color: transparent; font-family: 'Cormorant Garamond', serif; font-weight: 500; font-size: 15px; color: #4f5538; cursor: pointer">Revoir l’ouverture</button>
+      </div>
+    </section>
+  </div>
+
+  <canvas data-ref="setPetals" aria-hidden="true" style="position: absolute; inset: 0; width: 390px; height: 844px; pointer-events: none"></canvas>
+
+  <div data-if="showSound" style="display: contents">
+    <button type="button" data-attr-aria-label="soundLabel" data-attr-aria-pressed="soundOn" data-click="toggleSound" style="position: absolute; right: 16px; bottom: 16px; width: 52px; height: 52px; border-radius: 26px; border: 0; background-color: rgba(225, 222, 210, 0.92); box-shadow: 0 6px 16px rgba(80, 75, 55, 0.15); display: flex; align-items: center; justify-content: center; padding: 0; cursor: pointer">
+      <div data-if="soundOn" style="display: contents"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#5b6340" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h4l5 4V5L8 9H4z"></path><path d="M16.5 8.5a5 5 0 0 1 0 7"></path><path d="M19 6a8.5 8.5 0 0 1 0 12"></path></svg></div>
+      <div data-if="soundOff" style="display: contents"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#5b6340" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h4l5 4V5L8 9H4z"></path><path d="M17 9l5 6M22 9l-5 6"></path></svg></div>
+    </button>
+  </div>
+</div>
+</main>
+<script src="config.js"></script>
+<script src="moteur.js"></script>
+<script src="invitation.js"></script>
+<script src="demarrage.js"></script>
+</body>
+</html>
