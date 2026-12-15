@@ -1026,35 +1026,211 @@ function Dashboard() {
   );
 }
 
+/* Remplace ta fonction Tables par ce fichier.
+   Il utilise tes composants existants : Laptop et useLive.
+   Vérifie que useEffect et useState sont bien importés de "react". */
+
+const SCRIPT = { fontFamily: '"Pinyon Script","Great Vibes",cursive' };
+
+const NAMES = [
+  "Sofia", "Marc", "Lina", "Karim", "Nora", "Paul", "Amine", "Yasmine",
+  "Omar", "Salma", "Reda", "Hind", "Zineb", "Hugo", "Inès", "Adam",
+  "Maya", "Yanis", "Leila", "Tom", "Samia", "Ayoub", "Clara", "Ilyas",
+  "Rita", "Walid", "Anaïs", "Sami", "Dina", "Noé", "Kenza", "Mehdi",
+];
+const TABLE_NAMES = ["Pivoines", "Jasmins", "Roses", "Orangers"];
+const INITIAL = [[6, 7, 8], [9, 10], [11], []]; // invités déjà assis au départ
+const CAP = 8;
+const TOTAL = NAMES.length; // 32 places
+const R = 41; // rayon des chaises autour de la table
+
 function Tables() {
-  const [fills, setFills] = useState([3, 2, 1, 0]);
+  const [seats, setSeats] = useState(INITIAL);
+  const [picked, setPicked] = useState(null);
+  const [running, setRunning] = useState(false);
   const { setLive } = useLive();
+
+  const seated = seats.flat();
+  const placed = seated.length;
+  const pool = NAMES.map((_, g) => g).filter((g) => !seated.includes(g));
+  const done = placed >= TOTAL;
+
+  /* Placement automatique : les invités s'assoient un par un */
+  useEffect(() => {
+    if (!running) return;
+    const id = setInterval(() => {
+      setSeats((s) => {
+        const used = new Set(s.flat());
+        const next = NAMES.findIndex((_, g) => !used.has(g));
+        const t = s.findIndex((a) => a.length < CAP);
+        if (next === -1 || t === -1) return s;
+        return s.map((a, i) => (i === t ? [...a, next] : a));
+      });
+    }, 70);
+    return () => clearInterval(id);
+  }, [running]);
+
+  useEffect(() => {
+    if (running && done) setRunning(false);
+  }, [running, done]);
+
+  const place = (t) => {
+    if (picked === null || seats[t].length >= CAP) return;
+    setSeats((s) => s.map((a, i) => (i === t ? [...a, picked] : a)));
+    setPicked(null);
+    setLive(true);
+  };
+  const unseat = (t, g) => {
+    setSeats((s) => s.map((a, i) => (i === t ? a.filter((x) => x !== g) : a)));
+    setLive(true);
+  };
+  const auto = () => {
+    setPicked(null);
+    setRunning(true);
+    setLive(true);
+  };
+  const reset = () => {
+    setSeats(INITIAL);
+    setPicked(null);
+  };
+
+  const hint = picked !== null
+    ? `Choisissez une table pour ${NAMES[picked]}`
+    : done
+      ? "Salle complète ♥"
+      : "Touchez un invité, puis une table";
 
   return (
     <Laptop w={500} h={310}>
-      <div className="flex items-center gap-2 border-b border-[#173a2d]/10 px-3 py-2 text-[9px]">
-        <p className="font-heading text-[14px] italic text-[#173a2d]">Plan de table</p>
-        <span className="text-[#173a2d]/50">{fills.reduce((a, b) => a + b, 0)} / 32 placés</span>
-        <button type="button" onClick={() => { setFills([8, 8, 8, 6]); setLive(true); }} className="ms-auto rounded-md bg-[#173a2d] px-3 py-1.5 text-[#e8c987] transition hover:opacity-90">
-          ✦ Placer automatiquement
+      <style>{`
+        .tb-pop{animation:tb-pop .35s cubic-bezier(.3,1.6,.5,1)}
+        .tb-pulse{animation:tb-pulse 1.2s ease-in-out infinite}
+        @keyframes tb-pop{from{transform:scale(0)}to{transform:scale(1)}}
+        @keyframes tb-pulse{50%{box-shadow:0 0 0 3px rgba(200,169,106,.5)}}
+        @media (prefers-reduced-motion:reduce){.tb-pop,.tb-pulse{animation:none}}
+      `}</style>
+
+      {/* ── Barre du haut ── */}
+      <div className="flex h-[37px] items-center gap-2 border-b border-[#c8a96a]/40 bg-[#fffdf7] px-3 text-[9px]">
+        <p style={SCRIPT} className="text-[20px] leading-none text-[#173a2d]">Plan de table</p>
+        <span className="text-[#173a2d]/60">{placed} / {TOTAL} placés</span>
+        <span className="h-1 w-14 overflow-hidden rounded-full bg-[#173a2d]/10" aria-hidden="true">
+          <span className="block h-full rounded-full bg-[#c8a96a] transition-all duration-300" style={{ width: `${(placed / TOTAL) * 100}%` }} />
+        </span>
+        <button
+          type="button"
+          onClick={done ? reset : auto}
+          disabled={running}
+          className="ms-auto rounded-full bg-[#6a1f23] px-3 py-1.5 text-[#f1dba0] transition hover:opacity-90 disabled:opacity-60"
+        >
+          {done ? "↺ Recommencer" : "✦ Placer automatiquement"}
         </button>
       </div>
+
       <div className="flex" style={{ height: "calc(100% - 37px)" }}>
-        <div className="w-[104px] space-y-1.5 border-e border-[#173a2d]/10 p-2.5 text-[9px]">
-          <p className="font-semibold uppercase tracking-[0.2em] text-[#173a2d]/50">À placer</p>
-          {["Sofia", "Marc", "Lina", "Karim", "Nora", "Paul"].map((n) => (
-            <p key={n} className="rounded-full border border-[#173a2d]/15 px-2.5 py-1 text-[#173a2d]">{n}</p>
+        {/* ── Invités à placer (cartons) ── */}
+        <div className="w-[112px] space-y-1.5 border-e border-[#c8a96a]/40 bg-[#fffdf7] p-2.5">
+          <p className="font-heading text-[10px] italic text-[#173a2d]/60">Invités à placer</p>
+          {pool.slice(0, 6).map((g) => (
+            <button
+              key={g}
+              type="button"
+              aria-pressed={picked === g}
+              onClick={() => setPicked(picked === g ? null : g)}
+              className={`flex w-full items-center gap-1.5 rounded-[3px] border px-1.5 py-1 text-start transition ${
+                picked === g
+                  ? "translate-x-1 border-[#6a1f23] bg-[#fff3d6] shadow-md"
+                  : "border-[#c8a96a]/70 bg-white shadow-sm hover:-translate-y-px"
+              }`}
+            >
+              <i className="h-2 w-2 shrink-0 rounded-full bg-[#6a1f23]" />
+              <span style={SCRIPT} className="text-[14px] leading-none text-[#173a2d]">{NAMES[g]}</span>
+            </button>
           ))}
+          <p className="text-[8.5px] text-[#173a2d]/50">
+            {pool.length > 6 ? `+ ${pool.length - 6} autres invités` : pool.length === 0 ? "Tous placés ♥" : ""}
+          </p>
         </div>
-        <div className="grid flex-1 grid-cols-2 place-items-center bg-[#f3eee6]">
-          {fills.map((f, t) => (
-            <div key={t} className="relative grid h-[62px] w-[62px] place-items-center rounded-full bg-white text-center shadow-md">
-              <span className="text-[9px] leading-tight text-[#173a2d]">Table {t + 1}<br />{f}/8</span>
-              {Array.from({ length: 8 }, (_, i) => (
-                <i key={i} className={`absolute left-1/2 top-1/2 -ml-1.5 -mt-1.5 h-3 w-3 rounded-full border border-[#c8a96a] ${i < f ? "bg-[#173a2d]" : "bg-white"}`} style={{ transform: `rotate(${i * 45}deg) translateY(-42px)` }} />
-              ))}
-            </div>
-          ))}
+
+        {/* ── La salle ── */}
+        <div
+          className="flex flex-1 flex-col items-center px-2 pt-2"
+          style={{ background: "radial-gradient(circle at 50% 0%,#fffaf0,transparent 70%),#f6f0e2" }}
+        >
+          <p className="rounded-full border border-[#c8a96a]/60 bg-[#fffdf7] px-3 py-0.5 font-heading text-[9px] italic text-[#6a1f23]">
+            ♥ Les mariés ♥
+          </p>
+
+          <div className="grid w-full flex-1 grid-cols-2 place-items-center">
+            {seats.map((list, t) => {
+              const full = list.length >= CAP;
+              const canDrop = picked !== null && !full;
+              return (
+                <div key={t} className="relative h-[96px] w-[96px]">
+                  {/* nappe */}
+                  <button
+                    type="button"
+                    onClick={() => place(t)}
+                    disabled={!canDrop}
+                    aria-label={`Table ${TABLE_NAMES[t]}, ${list.length} sur ${CAP}`}
+                    className={`absolute inset-5 grid place-items-center rounded-full bg-[#fffdf7] text-center shadow-md ring-1 transition ${
+                      full ? "ring-2 ring-[#c8a96a]" : canDrop ? "tb-pulse ring-[#c8a96a]" : "ring-[#c8a96a]/50"
+                    }`}
+                  >
+                    <span className="grid h-[46px] w-[46px] place-items-center rounded-full border border-dashed border-[#c8a96a]/70 leading-tight text-[#173a2d]">
+                      <span>
+                        <span className="block font-heading text-[9px] italic">{TABLE_NAMES[t]}</span>
+                        <span className="block text-[8px] text-[#173a2d]/60">{full ? "♥ complète" : `${list.length}/${CAP}`}</span>
+                      </span>
+                    </span>
+                  </button>
+
+                  {/* chaises : sceau de cire avec initiale si occupée */}
+                  {Array.from({ length: CAP }, (_, i) => {
+                    const a = ((-90 + i * 45) * Math.PI) / 180;
+                    const pos = {
+                      left: `calc(50% + ${Math.cos(a) * R}px - 7px)`,
+                      top: `calc(50% + ${Math.sin(a) * R}px - 7px)`,
+                    };
+                    const g = list[i];
+                    if (g !== undefined) {
+                      return (
+                        <button
+                          key={`f${g}`}
+                          type="button"
+                          title={NAMES[g]}
+                          aria-label={`Retirer ${NAMES[g]} de la table`}
+                          onClick={() => unseat(t, g)}
+                          className="tb-pop group absolute grid h-[14px] w-[14px] place-items-center rounded-full font-heading text-[9px] italic leading-none text-[#f1dba0] shadow"
+                          style={{ ...pos, background: "radial-gradient(circle at 35% 30%,#a8404a,#6a1f23)" }}
+                        >
+                          {NAMES[g][0]}
+                          <span className="pointer-events-none absolute -top-5 left-1/2 z-10 -translate-x-1/2 whitespace-nowrap rounded bg-[#173a2d] px-1.5 py-0.5 font-sans text-[8px] not-italic text-[#fbf6ea] opacity-0 transition group-hover:opacity-100">
+                            {NAMES[g]}
+                          </span>
+                        </button>
+                      );
+                    }
+                    return (
+                      <button
+                        key={`e${i}`}
+                        type="button"
+                        disabled={!canDrop}
+                        aria-label={`Placer ici à la table ${TABLE_NAMES[t]}`}
+                        onClick={() => place(t)}
+                        className={`absolute h-[14px] w-[14px] rounded-full border border-dashed bg-[#fffdf7]/70 ${
+                          canDrop ? "tb-pulse border-[#c8a96a]" : "border-[#c8a96a]/60"
+                        }`}
+                        style={pos}
+                      />
+                    );
+                  })}
+                </div>
+              );
+            })}
+          </div>
+
+          <p className="pb-1.5 text-[8.5px] text-[#173a2d]/55" aria-live="polite">{hint}</p>
         </div>
       </div>
     </Laptop>

@@ -40,8 +40,8 @@ export function createDefaultWedding(values = {}) {
     ceremony_time: values.ceremony_time || "16h00",
     venue_name: values.venue_name || "",
     venue_city: values.venue_city || "",
-    venue_address: "",
-    invitation_title: "Nous nous marions",
+    venue_address: values.venue_address || "",
+    invitation_title: values.invitation_title || "Nous nous marions",
     welcome_message: DEFAULT_WELCOME,
     closing_message: DEFAULT_CLOSING,
     schedule: defaultSchedule(),
@@ -130,6 +130,12 @@ export function guestsToCsv(guests) {
     g.message,
   ]);
   return toCsv([header, ...rows]);
+}
+
+export function guestTemplateCsv() {
+  const header = ["Nom", "Statut", "Convives", "Email", "Téléphone", "Adresse", "Code postal", "Ville", "Pays", "Message"];
+  const example = ["Exemple: Sofia Martin", "En attente", 1, "sofia@example.com", "+212 600 000 000", "12 rue des Lilas", "20000", "Casablanca", "Maroc", ""];
+  return toCsv([header, example]);
 }
 
 export function addressesToCsv(guests) {

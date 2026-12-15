@@ -1,10 +1,11 @@
 import crypto from "node:crypto";
+import { hasPackageFeature, REGISTRATION_MODELS } from "../src/lib/registration-catalog.js";
 
 const PUBLIC_FIELDS = [
   "id", "partner_one", "partner_two", "wedding_date", "ceremony_time", "venue_name", "venue_city", "venue_address",
   "invitation_title", "welcome_message", "closing_message", "schedule", "dress_code", "dress_code_note", "cover_image",
   "template_id", "theme", "send_mode", "physical_format", "physical_paper", "physical_finish", "physical_quantity",
-  "rsvp_deadline", "slug", "is_published",
+  "rsvp_deadline", "model_settings", "slug", "is_published", "selected_model_id",
 ];
 const WEDDING_TEXT = {
   partner_one: 120, partner_two: 120, ceremony_time: 40, venue_name: 180, venue_city: 120, venue_address: 255,
@@ -12,10 +13,11 @@ const WEDDING_TEXT = {
   cover_image: 7_000_000, template_id: 80, physical_format: 40, physical_paper: 40, physical_finish: 40,
 };
 const GUEST_TEXT = { full_name: 120, email: 160, phone: 40, address_line: 200, postal_code: 20, city: 80, country: 60, message: 600 };
-const WEDDING_FIELDS = [...Object.keys(WEDDING_TEXT), "wedding_date", "rsvp_deadline", "schedule", "theme", "send_mode", "physical_quantity", "is_published"];
+const WEDDING_FIELDS = [...Object.keys(WEDDING_TEXT), "wedding_date", "rsvp_deadline", "schedule", "theme", "model_settings", "send_mode", "physical_quantity", "is_published"];
 const GUEST_FIELDS = [...Object.keys(GUEST_TEXT), "status", "party_size"];
 
 const text = (value, limit) => String(value ?? "").trim().slice(0, limit);
+const normalizeTextEmail = (value) => String(value ?? "").trim().toLowerCase().slice(0, 160);
 const dateValue = (value) => {
   if (value === "" || value == null) return null;
   const date = String(value);
@@ -45,6 +47,11 @@ function weddingField(key, value) {
   if (key === "theme") {
     const result = jsonObject(value);
     if (JSON.stringify(result).length > 20_000) throw new Error("Thème trop volumineux");
+    return JSON.stringify(result);
+  }
+  if (key === "model_settings") {
+    const result = jsonObject(value);
+    if (JSON.stringify(result).length > 7_000_000) throw new Error("Paramètres du modèle ou photos trop volumineux");
     return JSON.stringify(result);
   }
   if (key === "send_mode") {
@@ -82,11 +89,35 @@ function formatWedding(row) {
     ...row,
     schedule: jsonValue(row.schedule, []),
     theme: jsonObject(row.theme),
+    model_settings: jsonObject(row.model_settings),
     physical_quantity: Number(row.physical_quantity),
     is_published: Boolean(row.is_published),
   };
 }
 function formatGuest(row) { return row && { ...row, party_size: Number(row.party_size) }; }
+
+const budgetAmount = (value) => {
+  const amount = Number(value);
+  if (!Number.isFinite(amount) || amount < 0 || amount > 9999999999) throw new Error("Montant invalide");
+  return Math.round(amount * 100) / 100;
+};
+
+function formatBudgetItem(row) {
+  return row && {
+    ...row,
+    planned_amount: Number(row.planned_amount),
+    paid_amount: Number(row.paid_amount),
+    paid: Boolean(row.paid),
+  };
+}
+
+function formatSeatingTable(row) {
+  return row && { ...row, capacity: Number(row.capacity), sort_order: Number(row.sort_order) };
+}
+
+function formatSeatingAssignment(row) {
+  return row && { ...row, seat_number: row.seat_number == null ? null : Number(row.seat_number) };
+}
 
 export function registerWeddingRoutes(app, { db, sessionUser, publicRsvpLimiter }) {
   const auth = async (req, res, next) => {
@@ -98,11 +129,24 @@ export function registerWeddingRoutes(app, { db, sessionUser, publicRsvpLimiter 
   };
   const owner = async (req, res, next) => {
     try {
-      const [rows] = await db.execute("SELECT id, owner_id FROM weddings WHERE id = ? AND owner_id = ? LIMIT 1", [req.params.weddingId, req.user.id]);
+      const [rows] = await db.execute(
+        `SELECT w.id, w.owner_id,
+          COALESCE(w.selected_model_id,
+            (SELECT po.model_id FROM package_orders po
+             WHERE po.user_id=w.owner_id AND po.status='approved' AND po.access_expires_at > UTC_TIMESTAMP()
+             ORDER BY po.approved_at DESC, po.created_at DESC LIMIT 1)
+          ) AS selected_model_id
+         FROM weddings w WHERE w.id=? AND w.owner_id=? LIMIT 1`,
+        [req.params.weddingId, req.user.id],
+      );
       if (!rows[0]) return res.status(404).json({ error: "Faire-part introuvable." });
       req.wedding = rows[0];
       next();
     } catch (error) { next(error); }
+  };
+  const requirePlan = (minimum) => (req, res, next) => {
+    if (req.user.role === "admin" || hasPackageFeature(req.user.packageKey, minimum)) return next();
+    return res.status(403).json({ error: `Cette fonction nécessite le pack ${minimum === "standard" ? "Standard" : "Premium"}.`, code: "package_upgrade_required" });
   };
 
   app.get("/api/weddings", auth, async (req, res, next) => {
@@ -129,28 +173,60 @@ export function registerWeddingRoutes(app, { db, sessionUser, publicRsvpLimiter 
       values.partner_two = weddingField("partner_two", body.partner_two);
       const defaults = {
         wedding_date: null, ceremony_time: "16h00", venue_name: "", venue_city: "", venue_address: "", invitation_title: "Nous nous marions",
-        welcome_message: "", closing_message: "", schedule: "[]", dress_code: "", dress_code_note: "", cover_image: "", template_id: "edition-luxe",
+        welcome_message: "", closing_message: "", schedule: "[]", dress_code: "", dress_code_note: "", cover_image: "", model_settings: "{}", template_id: "edition-luxe",
         theme: "{}", send_mode: "digital", physical_format: "double", physical_paper: "mat", physical_finish: "aucune", physical_quantity: 60, rsvp_deadline: null,
       };
-      const data = { ...defaults, ...values };
+      const data = { ...defaults, ...values, package_order_id: null, selected_model_id: null };
+      if (req.user.role !== "admin" && req.user.packageKey) {
+        const [orders] = await db.execute(
+          `SELECT id, model_id FROM package_orders
+           WHERE user_id = ? AND status = 'approved' AND access_expires_at > UTC_TIMESTAMP()
+           ORDER BY approved_at DESC, created_at DESC LIMIT 1`,
+          [req.user.id],
+        );
+        const order = orders[0];
+        if (!order) return res.status(403).json({ error: "Aucun pack actif n'est associé à ce compte." });
+        const [existingWeddings] = await db.execute("SELECT id FROM weddings WHERE owner_id = ? LIMIT 1", [req.user.id]);
+        if (existingWeddings[0]) return res.status(409).json({ error: "Ce pack comprend un seul faire-part. Ouvrez celui qui existe déjà depuis votre espace." });
+        const selectedModel = REGISTRATION_MODELS.find((item) => item.id === order.model_id);
+        if (!selectedModel?.templateId) return res.status(409).json({ error: "Le modèle associé au pack n'est pas disponible." });
+        data.package_order_id = order.id;
+        data.template_id = selectedModel.templateId;
+        data.selected_model_id = selectedModel.id;
+      }
       const id = crypto.randomUUID();
       const slug = `${slugPart(data.partner_one) || "noces"}-${slugPart(data.partner_two) || "mariage"}-${crypto.randomBytes(4).toString("hex")}`;
       const columns = ["id", "owner_id", ...Object.keys(data), "slug", "is_published"];
       await db.execute(`INSERT INTO weddings (${columns.join(",")}) VALUES (${columns.map(() => "?").join(",")})`, [id, req.user.id, ...Object.values(data), slug, true]);
       const [rows] = await db.execute("SELECT * FROM weddings WHERE id=?", [id]);
       res.status(201).json({ wedding: formatWedding(rows[0]) });
-    } catch (error) { next(error); }
+    } catch (error) {
+      if (error?.code === "ER_DUP_ENTRY") return res.status(409).json({ error: "Ce pack possède déjà un faire-part." });
+      next(error);
+    }
   });
 
   app.get("/api/weddings/:weddingId", auth, owner, async (req, res, next) => {
     try {
       const [rows] = await db.execute("SELECT * FROM weddings WHERE id=?", [req.wedding.id]);
-      res.json({ wedding: formatWedding(rows[0]) });
+      const wedding = formatWedding(rows[0]);
+      wedding.selected_model_id = wedding.selected_model_id || req.wedding.selected_model_id;
+      if (wedding.selected_model_id) {
+        const selectedModel = REGISTRATION_MODELS.find((item) => item.id === wedding.selected_model_id);
+        if (selectedModel) wedding.template_id = selectedModel.templateId;
+      }
+      res.json({ wedding });
     } catch (error) { next(error); }
   });
 
   app.patch("/api/weddings/:weddingId", auth, owner, async (req, res, next) => {
     try {
+      if (req.wedding.selected_model_id && Object.hasOwn(req.body || {}, "template_id")) {
+        const selectedModel = REGISTRATION_MODELS.find((item) => item.id === req.wedding.selected_model_id);
+        if (selectedModel && req.body.template_id !== selectedModel.templateId) {
+          return res.status(403).json({ error: "Votre pack permet de modifier ce modèle uniquement." });
+        }
+      }
       const updates = [];
       const values = [];
       for (const key of WEDDING_FIELDS) {
@@ -162,11 +238,187 @@ export function registerWeddingRoutes(app, { db, sessionUser, publicRsvpLimiter 
       values.push(req.wedding.id, req.user.id);
       await db.execute(`UPDATE weddings SET ${updates.join(",")} WHERE id=? AND owner_id=?`, values);
       const [rows] = await db.execute("SELECT * FROM weddings WHERE id=?", [req.wedding.id]);
-      res.json({ wedding: formatWedding(rows[0]) });
+      const wedding = formatWedding(rows[0]);
+      wedding.selected_model_id = wedding.selected_model_id || req.wedding.selected_model_id;
+      if (wedding.selected_model_id) {
+        const selectedModel = REGISTRATION_MODELS.find((item) => item.id === wedding.selected_model_id);
+        if (selectedModel) wedding.template_id = selectedModel.templateId;
+      }
+      res.json({ wedding });
     } catch (error) { next(error); }
   });
 
-  app.get("/api/weddings/:weddingId/guests", auth, owner, async (req, res, next) => {
+  app.get("/api/weddings/:weddingId/budget", auth, requirePlan("premium"), owner, async (req, res, next) => {
+    try {
+      const [rows] = await db.execute(
+        "SELECT * FROM budget_items WHERE wedding_id=? AND owner_id=? ORDER BY due_date IS NULL, due_date ASC, created_at DESC",
+        [req.wedding.id, req.user.id],
+      );
+      res.json({ items: rows.map(formatBudgetItem) });
+    } catch (error) { next(error); }
+  });
+
+  app.post("/api/weddings/:weddingId/budget", auth, requirePlan("premium"), owner, async (req, res, next) => {
+    try {
+      const title = text(req.body?.title, 160);
+      if (!title) return res.status(400).json({ error: "Le titre du poste budgétaire est obligatoire." });
+      const category = text(req.body?.category, 80) || "Autre";
+      const plannedAmount = budgetAmount(req.body?.planned_amount ?? 0);
+      const paidAmount = budgetAmount(req.body?.paid_amount ?? 0);
+      const dueDate = dateValue(req.body?.due_date);
+      const paid = req.body?.paid === true || req.body?.paid === 1 || req.body?.paid === "1";
+      const id = crypto.randomUUID();
+      await db.execute(
+        "INSERT INTO budget_items (id,wedding_id,owner_id,title,category,planned_amount,paid_amount,due_date,paid) VALUES (?,?,?,?,?,?,?,?,?)",
+        [id, req.wedding.id, req.user.id, title, category, plannedAmount, paidAmount, dueDate, paid],
+      );
+      const [rows] = await db.execute("SELECT * FROM budget_items WHERE id=? AND owner_id=?", [id, req.user.id]);
+      res.status(201).json({ item: formatBudgetItem(rows[0]) });
+    } catch (error) { next(error); }
+  });
+
+  app.patch("/api/weddings/:weddingId/budget/:itemId", auth, requirePlan("premium"), owner, async (req, res, next) => {
+    try {
+      const updates = [];
+      const values = [];
+      const body = req.body || {};
+      if (Object.hasOwn(body, "title")) {
+        const title = text(body.title, 160);
+        if (!title) return res.status(400).json({ error: "Le titre du poste budgétaire est obligatoire." });
+        updates.push("title=?"); values.push(title);
+      }
+      if (Object.hasOwn(body, "category")) { updates.push("category=?"); values.push(text(body.category, 80) || "Autre"); }
+      if (Object.hasOwn(body, "planned_amount")) { updates.push("planned_amount=?"); values.push(budgetAmount(body.planned_amount)); }
+      if (Object.hasOwn(body, "paid_amount")) { updates.push("paid_amount=?"); values.push(budgetAmount(body.paid_amount)); }
+      if (Object.hasOwn(body, "due_date")) { updates.push("due_date=?"); values.push(dateValue(body.due_date)); }
+      if (Object.hasOwn(body, "paid")) {
+        updates.push("paid=?");
+        values.push(body.paid === true || body.paid === 1 || body.paid === "1");
+      }
+      if (!updates.length) return res.status(400).json({ error: "Aucun champ à enregistrer." });
+      values.push(req.params.itemId, req.wedding.id, req.user.id);
+      const [result] = await db.execute(
+        `UPDATE budget_items SET ${updates.join(",")} WHERE id=? AND wedding_id=? AND owner_id=?`,
+        values,
+      );
+      if (!result.affectedRows) return res.status(404).json({ error: "Poste budgétaire introuvable." });
+      const [rows] = await db.execute("SELECT * FROM budget_items WHERE id=? AND wedding_id=? AND owner_id=?", [req.params.itemId, req.wedding.id, req.user.id]);
+      res.json({ item: formatBudgetItem(rows[0]) });
+    } catch (error) { next(error); }
+  });
+
+  app.delete("/api/weddings/:weddingId/budget/:itemId", auth, requirePlan("premium"), owner, async (req, res, next) => {
+    try {
+      const [result] = await db.execute("DELETE FROM budget_items WHERE id=? AND wedding_id=? AND owner_id=?", [req.params.itemId, req.wedding.id, req.user.id]);
+      if (!result.affectedRows) return res.status(404).json({ error: "Poste budgétaire introuvable." });
+      res.json({ success: true });
+    } catch (error) { next(error); }
+  });
+
+  app.get("/api/weddings/:weddingId/seating", auth, requirePlan("premium"), owner, async (req, res, next) => {
+    try {
+      const [tables] = await db.execute("SELECT * FROM seating_tables WHERE wedding_id=? AND owner_id=? ORDER BY sort_order ASC, created_at ASC", [req.wedding.id, req.user.id]);
+      const [assignments] = await db.execute(
+        `SELECT sa.*, g.full_name AS guest_name
+         FROM seating_assignments sa
+         JOIN guests g ON g.id=sa.guest_id
+         WHERE sa.wedding_id=? AND sa.owner_id=?
+         ORDER BY sa.created_at ASC`,
+        [req.wedding.id, req.user.id],
+      );
+      res.json({ tables: tables.map(formatSeatingTable), assignments: assignments.map(formatSeatingAssignment) });
+    } catch (error) { next(error); }
+  });
+
+  app.post("/api/weddings/:weddingId/seating/tables", auth, requirePlan("premium"), owner, async (req, res, next) => {
+    try {
+      const name = text(req.body?.name, 120);
+      if (!name) return res.status(400).json({ error: "Le nom de la table est obligatoire." });
+      const capacity = Number(req.body?.capacity ?? 8);
+      if (!Number.isInteger(capacity) || capacity < 1 || capacity > 50) return res.status(400).json({ error: "Capacité invalide." });
+      const sortOrder = Number(req.body?.sort_order ?? 0);
+      if (!Number.isInteger(sortOrder) || sortOrder < 0 || sortOrder > 10000) return res.status(400).json({ error: "Ordre invalide." });
+      const id = crypto.randomUUID();
+      await db.execute("INSERT INTO seating_tables (id,wedding_id,owner_id,name,capacity,sort_order) VALUES (?,?,?,?,?,?)", [id, req.wedding.id, req.user.id, name, capacity, sortOrder]);
+      const [rows] = await db.execute("SELECT * FROM seating_tables WHERE id=? AND owner_id=?", [id, req.user.id]);
+      res.status(201).json({ table: formatSeatingTable(rows[0]) });
+    } catch (error) { next(error); }
+  });
+
+  app.patch("/api/weddings/:weddingId/seating/tables/:tableId", auth, requirePlan("premium"), owner, async (req, res, next) => {
+    try {
+      const updates = [];
+      const values = [];
+      const body = req.body || {};
+      if (Object.hasOwn(body, "name")) {
+        const name = text(body.name, 120);
+        if (!name) return res.status(400).json({ error: "Le nom de la table est obligatoire." });
+        updates.push("name=?"); values.push(name);
+      }
+      if (Object.hasOwn(body, "capacity")) {
+        const capacity = Number(body.capacity);
+        if (!Number.isInteger(capacity) || capacity < 1 || capacity > 50) return res.status(400).json({ error: "Capacité invalide." });
+        updates.push("capacity=?"); values.push(capacity);
+      }
+      if (Object.hasOwn(body, "sort_order")) {
+        const sortOrder = Number(body.sort_order);
+        if (!Number.isInteger(sortOrder) || sortOrder < 0 || sortOrder > 10000) return res.status(400).json({ error: "Ordre invalide." });
+        updates.push("sort_order=?"); values.push(sortOrder);
+      }
+      if (!updates.length) return res.status(400).json({ error: "Aucun champ à enregistrer." });
+      values.push(req.params.tableId, req.wedding.id, req.user.id);
+      const [result] = await db.execute(`UPDATE seating_tables SET ${updates.join(",")} WHERE id=? AND wedding_id=? AND owner_id=?`, values);
+      if (!result.affectedRows) return res.status(404).json({ error: "Table introuvable." });
+      const [rows] = await db.execute("SELECT * FROM seating_tables WHERE id=? AND wedding_id=? AND owner_id=?", [req.params.tableId, req.wedding.id, req.user.id]);
+      res.json({ table: formatSeatingTable(rows[0]) });
+    } catch (error) { next(error); }
+  });
+
+  app.delete("/api/weddings/:weddingId/seating/tables/:tableId", auth, requirePlan("premium"), owner, async (req, res, next) => {
+    try {
+      const [result] = await db.execute("DELETE FROM seating_tables WHERE id=? AND wedding_id=? AND owner_id=?", [req.params.tableId, req.wedding.id, req.user.id]);
+      if (!result.affectedRows) return res.status(404).json({ error: "Table introuvable." });
+      res.json({ success: true });
+    } catch (error) { next(error); }
+  });
+
+  app.post("/api/weddings/:weddingId/seating/assignments", auth, requirePlan("premium"), owner, async (req, res, next) => {
+    try {
+      const tableId = text(req.body?.table_id, 36);
+      const guestId = text(req.body?.guest_id, 36);
+      if (!tableId || !guestId) return res.status(400).json({ error: "Table et invité sont obligatoires." });
+      const [[tableRows], [guestRows]] = await Promise.all([
+        db.execute("SELECT id, capacity FROM seating_tables WHERE id=? AND wedding_id=? AND owner_id=?", [tableId, req.wedding.id, req.user.id]),
+        db.execute("SELECT id FROM guests WHERE id=? AND wedding_id=? AND owner_id=?", [guestId, req.wedding.id, req.user.id]),
+      ]);
+      if (!tableRows[0]) return res.status(404).json({ error: "Table introuvable." });
+      if (!guestRows[0]) return res.status(404).json({ error: "Invité introuvable." });
+      const [countRows] = await db.execute("SELECT COUNT(*) AS total FROM seating_assignments WHERE table_id=?", [tableId]);
+      if (Number(countRows[0].total) >= Number(tableRows[0].capacity)) return res.status(409).json({ error: "Cette table a atteint sa capacité." });
+      const seatNumber = req.body?.seat_number == null || req.body?.seat_number === "" ? null : Number(req.body.seat_number);
+      if (seatNumber !== null && (!Number.isInteger(seatNumber) || seatNumber < 1 || seatNumber > 50)) return res.status(400).json({ error: "Numéro de siège invalide." });
+      const id = crypto.randomUUID();
+      await db.execute("INSERT INTO seating_assignments (id,wedding_id,owner_id,table_id,guest_id,seat_number) VALUES (?,?,?,?,?,?)", [id, req.wedding.id, req.user.id, tableId, guestId, seatNumber]);
+      const [rows] = await db.execute(
+        `SELECT sa.*, g.full_name AS guest_name FROM seating_assignments sa JOIN guests g ON g.id=sa.guest_id WHERE sa.id=?`,
+        [id],
+      );
+      res.status(201).json({ assignment: formatSeatingAssignment(rows[0]) });
+    } catch (error) {
+      if (error?.code === "ER_DUP_ENTRY") return res.status(409).json({ error: "Cet invité est déjà placé." });
+      next(error);
+    }
+  });
+
+  app.delete("/api/weddings/:weddingId/seating/assignments/:assignmentId", auth, requirePlan("premium"), owner, async (req, res, next) => {
+    try {
+      const [result] = await db.execute("DELETE FROM seating_assignments WHERE id=? AND wedding_id=? AND owner_id=?", [req.params.assignmentId, req.wedding.id, req.user.id]);
+      if (!result.affectedRows) return res.status(404).json({ error: "Affectation introuvable." });
+      res.json({ success: true });
+    } catch (error) { next(error); }
+  });
+
+  app.get("/api/weddings/:weddingId/guests", auth, requirePlan("standard"), owner, async (req, res, next) => {
     try {
       const clauses = ["wedding_id=?"];
       const params = [req.wedding.id];
@@ -183,7 +435,7 @@ export function registerWeddingRoutes(app, { db, sessionUser, publicRsvpLimiter 
     } catch (error) { next(error); }
   });
 
-  app.post("/api/weddings/:weddingId/guests", auth, owner, async (req, res, next) => {
+  app.post("/api/weddings/:weddingId/guests", auth, requirePlan("standard"), owner, async (req, res, next) => {
     try {
       const body = req.body || {};
       const data = {};
@@ -199,7 +451,49 @@ export function registerWeddingRoutes(app, { db, sessionUser, publicRsvpLimiter 
     } catch (error) { next(error); }
   });
 
-  app.patch("/api/guests/:guestId", auth, async (req, res, next) => {
+  app.post("/api/weddings/:weddingId/guests/import", auth, requirePlan("standard"), owner, async (req, res, next) => {
+    const source = req.body?.guests;
+    if (!Array.isArray(source) || source.length === 0 || source.length > 500) {
+      return res.status(400).json({ error: "Importez entre 1 et 500 invités à la fois." });
+    }
+    let data;
+    try {
+      data = source.map((row) => {
+        const guest = {};
+        for (const key of GUEST_FIELDS) {
+          guest[key] = guestField(key, row?.[key] ?? (key === "status" ? "pending" : key === "party_size" ? 1 : ""));
+        }
+        if (!guest.full_name) throw new Error("Chaque ligne importée doit contenir un nom.");
+        return guest;
+      });
+    } catch (error) {
+      return res.status(400).json({ error: error.message || "Une ligne du fichier est invalide." });
+    }
+
+    const connection = await db.getConnection();
+    try {
+      await connection.beginTransaction();
+      const placeholders = data.map(() => "(?,?,?,?,?,?,?,?,?,?,?,?,?,?,'manual')").join(",");
+      const values = data.flatMap((guest) => [
+        crypto.randomUUID(), req.wedding.id, req.user.id, guest.full_name, guest.email, guest.phone,
+        guest.address_line, guest.postal_code, guest.city, guest.country, guest.status, guest.party_size,
+        guest.message, crypto.randomUUID(),
+      ]);
+      await connection.execute(
+        `INSERT INTO guests (id,wedding_id,owner_id,full_name,email,phone,address_line,postal_code,city,country,status,party_size,message,invite_token,source) VALUES ${placeholders}`,
+        values,
+      );
+      await connection.commit();
+      return res.status(201).json({ imported: data.length });
+    } catch (error) {
+      await connection.rollback();
+      return next(error);
+    } finally {
+      connection.release();
+    }
+  });
+
+  app.patch("/api/guests/:guestId", auth, requirePlan("standard"), async (req, res, next) => {
     try {
       const updates = [];
       const values = [];
@@ -213,7 +507,7 @@ export function registerWeddingRoutes(app, { db, sessionUser, publicRsvpLimiter 
     } catch (error) { next(error); }
   });
 
-  app.delete("/api/guests/:guestId", auth, async (req, res, next) => {
+  app.delete("/api/guests/:guestId", auth, requirePlan("standard"), async (req, res, next) => {
     try {
       const [result] = await db.execute("DELETE FROM guests WHERE id=? AND owner_id=?", [req.params.guestId, req.user.id]);
       if (!result.affectedRows) return res.status(404).json({ error: "Invité introuvable." });
@@ -221,7 +515,7 @@ export function registerWeddingRoutes(app, { db, sessionUser, publicRsvpLimiter 
     } catch (error) { next(error); }
   });
 
-  app.post("/api/guests/:guestId/remind", auth, async (req, res, next) => {
+  app.post("/api/guests/:guestId/remind", auth, requirePlan("premium"), async (req, res, next) => {
     try {
       const [result] = await db.execute("UPDATE guests SET last_reminded_at=UTC_TIMESTAMP() WHERE id=? AND owner_id=?", [req.params.guestId, req.user.id]);
       if (!result.affectedRows) return res.status(404).json({ error: "Invité introuvable." });
@@ -238,6 +532,24 @@ export function registerWeddingRoutes(app, { db, sessionUser, publicRsvpLimiter 
     } catch (error) { next(error); }
   });
 
+  app.get("/api/public/invitations/:slug/rsvp/lookup", async (req, res, next) => {
+    try {
+      const fullName = text(req.query.full_name, 120);
+      const email = normalizeTextEmail(req.query.email);
+      if (!fullName || !email) return res.json({ guest: null });
+      const [rows] = await db.execute(
+        "SELECT * FROM weddings WHERE slug=? AND is_published=TRUE LIMIT 1",
+        [text(req.params.slug, 160)],
+      );
+      if (!rows[0]) return res.status(404).json({ error: "Invitation introuvable." });
+      const [guests] = await db.execute(
+        "SELECT * FROM guests WHERE wedding_id=? AND LOWER(TRIM(full_name))=LOWER(TRIM(?)) AND LOWER(TRIM(email))=? LIMIT 1",
+        [rows[0].id, fullName, email],
+      );
+      res.json({ guest: guests[0] ? formatGuest(guests[0]) : null });
+    } catch (error) { next(error); }
+  });
+
   app.post("/api/public/invitations/:slug/rsvp", publicRsvpLimiter, async (req, res, next) => {
     try {
       const [rows] = await db.execute("SELECT id, owner_id FROM weddings WHERE slug=? AND is_published=TRUE LIMIT 1", [text(req.params.slug, 160)]);
@@ -245,11 +557,60 @@ export function registerWeddingRoutes(app, { db, sessionUser, publicRsvpLimiter 
       const data = {};
       for (const key of GUEST_FIELDS) data[key] = guestField(key, req.body?.[key] ?? (key === "status" ? "confirmed" : key === "party_size" ? 1 : ""));
       if (!data.full_name) return res.status(400).json({ error: "Merci d'indiquer votre nom." });
+      const email = data.email.toLowerCase();
+      const phone = data.phone.replace(/[^+0-9]/g, "");
+      let existing = null;
+      if (email) {
+        const [matches] = await db.execute(
+          "SELECT * FROM guests WHERE wedding_id=? AND LOWER(TRIM(full_name))=LOWER(TRIM(?)) AND LOWER(TRIM(email))=? LIMIT 1",
+          [rows[0].id, data.full_name, email],
+        );
+        existing = matches[0] || null;
+      }
+      if (!existing && (email || phone)) {
+        const clauses = [];
+        const params = [rows[0].id];
+        if (email) { clauses.push("LOWER(email)=?"); params.push(email); }
+        if (phone) { clauses.push("REPLACE(REPLACE(REPLACE(phone,' ',''),'-',''),')','')=?"); params.push(phone); }
+        const [matches] = await db.execute(
+          `SELECT * FROM guests WHERE wedding_id=? AND (${clauses.join(" OR ")}) ORDER BY updated_at DESC LIMIT 1`,
+          params,
+        );
+        existing = matches[0] || null;
+      }
+      if (!existing) {
+        const [matches] = await db.execute("SELECT id FROM guests WHERE wedding_id=? AND LOWER(full_name)=LOWER(?) LIMIT 1", [rows[0].id, data.full_name]);
+        existing = matches[0] || null;
+      }
+
+      if (existing) {
+        const merged = {
+          full_name: data.full_name || existing.full_name,
+          email: data.email || existing.email,
+          phone: data.phone || existing.phone,
+          address_line: data.address_line || existing.address_line,
+          postal_code: data.postal_code || existing.postal_code,
+          city: data.city || existing.city,
+          country: data.country || existing.country,
+          status: data.status,
+          party_size: data.party_size,
+          message: data.message || existing.message,
+        };
+        await db.execute(
+          `UPDATE guests SET full_name=?,email=?,phone=?,address_line=?,postal_code=?,city=?,country=?,status=?,party_size=?,message=?,source='link' WHERE id=? AND wedding_id=? AND owner_id=?`,
+          [merged.full_name, merged.email, merged.phone, merged.address_line, merged.postal_code, merged.city, merged.country, merged.status, merged.party_size, merged.message, existing.id, rows[0].id, rows[0].owner_id],
+        );
+        const [saved] = await db.execute("SELECT * FROM guests WHERE id=? AND wedding_id=? LIMIT 1", [existing.id, rows[0].id]);
+        return res.json({ guest: formatGuest(saved[0]), updated: true });
+      }
+
+      const guestId = crypto.randomUUID();
       await db.execute(
         "INSERT INTO guests (id,wedding_id,owner_id,full_name,email,phone,address_line,postal_code,city,country,status,party_size,message,invite_token,source) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?, 'link')",
-        [crypto.randomUUID(), rows[0].id, rows[0].owner_id, data.full_name, data.email, data.phone, data.address_line, data.postal_code, data.city, data.country, data.status, data.party_size, data.message, crypto.randomUUID()],
+        [guestId, rows[0].id, rows[0].owner_id, data.full_name, data.email, data.phone, data.address_line, data.postal_code, data.city, data.country, data.status, data.party_size, data.message, crypto.randomUUID()],
       );
-      res.status(201).json({ guest: { full_name: data.full_name, status: data.status, party_size: data.party_size } });
+      const [saved] = await db.execute("SELECT * FROM guests WHERE id=? AND wedding_id=? LIMIT 1", [guestId, rows[0].id]);
+      res.status(201).json({ guest: formatGuest(saved[0]), updated: false });
     } catch (error) { next(error); }
   });
 

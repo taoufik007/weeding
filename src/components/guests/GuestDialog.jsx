@@ -3,6 +3,7 @@ import { apiRequest } from "@/lib/api";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import CountryInput from "@/components/forms/CountryInput";
+import PhoneInput from "@/components/forms/PhoneInput";
 import { Label } from "@/components/ui/label";
 import {
   Dialog,
@@ -107,7 +108,7 @@ export default function GuestDialog({ open, onOpenChange, guest, weddingId, owne
             </div>
             <div className="space-y-1.5">
               <Label htmlFor="guest_phone">Téléphone</Label>
-              <Input id="guest_phone" value={form.phone} onChange={update("phone")} />
+              <PhoneInput id="guest_phone" value={form.phone} onChange={(phone) => setForm((current) => ({ ...current, phone }))} />
             </div>
           </div>
 

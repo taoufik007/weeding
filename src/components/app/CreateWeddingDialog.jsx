@@ -14,7 +14,7 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog";
 
-export default function CreateWeddingDialog({ trigger }) {
+export default function CreateWeddingDialog({ trigger, packageInfo }) {
   const navigate = useNavigate();
   const [open, setOpen] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -23,8 +23,11 @@ export default function CreateWeddingDialog({ trigger }) {
     partner_one: "",
     partner_two: "",
     wedding_date: "",
+    ceremony_time: "16h00",
     venue_name: "",
     venue_city: "",
+    venue_address: "",
+    invitation_title: "Nous nous marions",
   });
 
   const update = (key) => (event) => setForm((f) => ({ ...f, [key]: event.target.value }));
@@ -60,7 +63,9 @@ export default function CreateWeddingDialog({ trigger }) {
             Créer votre faire-part
           </DialogTitle>
           <DialogDescription>
-            Quelques informations suffisent pour démarrer. Vous pourrez tout modifier ensuite.
+            {packageInfo
+              ? `Formule ${packageInfo.name} · modèle ${packageInfo.modelName}. Complétez les informations des mariés pour commencer.`
+              : "Quelques informations suffisent pour démarrer. Vous pourrez tout modifier ensuite."}
           </DialogDescription>
         </DialogHeader>
 
@@ -83,6 +88,17 @@ export default function CreateWeddingDialog({ trigger }) {
 
           <div className="grid grid-cols-2 gap-3">
             <div className="space-y-1.5">
+              <Label htmlFor="ceremony_time">Heure de la cérémonie</Label>
+              <Input id="ceremony_time" value={form.ceremony_time} onChange={update("ceremony_time")} placeholder="16h00" />
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="invitation_title">Titre du faire-part</Label>
+              <Input id="invitation_title" value={form.invitation_title} onChange={update("invitation_title")} />
+            </div>
+          </div>
+
+          <div className="grid grid-cols-2 gap-3">
+            <div className="space-y-1.5">
               <Label htmlFor="venue_name">Lieu</Label>
               <Input id="venue_name" value={form.venue_name} onChange={update("venue_name")} placeholder="Domaine des Tilleuls" />
             </div>
@@ -90,6 +106,11 @@ export default function CreateWeddingDialog({ trigger }) {
               <Label htmlFor="venue_city">Ville</Label>
               <Input id="venue_city" value={form.venue_city} onChange={update("venue_city")} placeholder="Aix-en-Provence" />
             </div>
+          </div>
+
+          <div className="space-y-1.5">
+            <Label htmlFor="venue_address">Adresse du lieu</Label>
+            <Input id="venue_address" value={form.venue_address} onChange={update("venue_address")} placeholder="Adresse complète" />
           </div>
 
           {error && <p className="text-[12.5px] text-destructive">{error}</p>}

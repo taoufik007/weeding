@@ -132,8 +132,9 @@ export function AuthLayout({ icon: Icon, label, script, photo = 0, title, subtit
       <Sparkles seed={2} />
 
       <header className="relative z-10 mx-auto flex w-full max-w-6xl items-center justify-between px-5 py-6 sm:px-8 lg:px-10">
-        <Link to="/" lang="fr" className="font-heading text-[26px] leading-none tracking-tight">
-          Noces<span className="text-accent"> .</span>
+        <Link to="/" lang="en" aria-label="The Unique Invite, accueil" className="flex items-center gap-2">
+          <img src="/favicon.png" alt="" className="h-10 w-10 rounded-full border border-[#d6b370]/60 bg-[#fbf6e8] p-0.5" />
+          <span className="text-[25px] leading-none" style={{ fontFamily: '"Pinyon Script", cursive' }}>The Unique Invite</span>
         </Link>
         <LanguageSwitcher />
       </header>

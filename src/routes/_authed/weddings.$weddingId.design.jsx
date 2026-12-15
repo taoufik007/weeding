@@ -5,15 +5,15 @@ import { ExternalLink } from "lucide-react";
 import { apiRequest } from "@/lib/api";
 import { useWedding } from "@/hooks/useWedding";
 import TemplatePicker from "@/components/design/TemplatePicker";
-import ThemeEditor from "@/components/design/ThemeEditor";
-import TextEditor from "@/components/design/TextEditor";
+import SelectedModelPreview from "@/components/invitation/SelectedModelPreview";
+import ContextEditor from "@/components/design/ContextEditor";
 import ProgrammeEditor from "@/components/design/ProgrammeEditor";
-import InvitationPreview from "@/components/invitation/InvitationPreview";
+import { Switch } from "@/components/ui/switch";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 
 export const Route = createFileRoute("/_authed/weddings/$weddingId/design")({
-  head: () => ({ meta: [{ title: "Personnaliser le faire-part — Noces" }] }),
+  head: () => ({ meta: [{ title: "Personnaliser le faire-part — The Unique Invite" }] }),
   component: DesignPage,
 });
 
@@ -35,6 +35,7 @@ const EDITABLE = [
   "template_id",
   "theme",
   "rsvp_deadline",
+  "model_settings",
 ];
 
 function DesignPage() {
@@ -42,13 +43,115 @@ function DesignPage() {
   const { wedding, loading, reload } = useWedding(weddingId);
   const [draft, setDraft] = useState(null);
   const [saving, setSaving] = useState(false);
-  const [uploading, setUploading] = useState(false);
+  const [dirty, setDirty] = useState(false);
+  const [selection, setSelection] = useState(null);
 
   useEffect(() => {
     if (wedding) setDraft(wedding);
   }, [wedding]);
 
-  const patch = (changes) => setDraft((current) => ({ ...current, ...changes }));
+  const parseFrenchDate = (value) => {
+    const iso = String(value || "").match(/^(\d{4})-(\d{2})-(\d{2})$/);
+    if (iso) return value;
+    const match = String(value || "").trim().toLowerCase().match(/^(\d{1,2})\s+(janvier|février|fevrier|mars|avril|mai|juin|juillet|août|aout|septembre|octobre|novembre|décembre|decembre)(?:\s+(\d{4}))?$/i);
+    if (!match) return null;
+    const months = { janvier: 1, février: 2, fevrier: 2, mars: 3, avril: 4, mai: 5, juin: 6, juillet: 7, août: 8, aout: 8, septembre: 9, octobre: 10, novembre: 11, décembre: 12, decembre: 12 };
+    const year = match[3] || new Date().getFullYear();
+    const month = months[match[2].normalize("NFD").replace(/[\u0300-\u036f]/g, "")];
+    if (!month) return null;
+    const day = String(match[1]).padStart(2, "0");
+    return `${year}-${String(month).padStart(2, "0")}-${day}`;
+  };
+
+  const patch = (changes) => {
+    setDirty(true);
+    setDraft((current) => ({ ...current, ...changes }));
+  };
+
+  const setSelectedText = (value) => {
+    if (!selection) return;
+    const key = selection.key;
+    if (key === "c.names" || key === "c.partnerOne" || key === "c.partnerTwo" || key === "c.n1" || key === "c.n2") {
+      if (key === "c.names") {
+        const parts = value.split(/\s*&\s*|\s+et\s+/i);
+        if (parts.length >= 2) patch({ partner_one: parts[0].trim(), partner_two: parts.slice(1).join(" & ").trim() });
+      } else if (key === "c.partnerOne" || key === "c.n1") {
+        patch({ partner_one: value });
+      } else if (key === "c.partnerTwo" || key === "c.n2") {
+        patch({ partner_two: value });
+      }
+    }
+    if (key === "c.dateCaps" || key === "c.date") {
+      const weddingDate = parseFrenchDate(value);
+      if (weddingDate) patch({ wedding_date: weddingDate });
+    }
+    if (key === "c.venue") patch({ venue_name: value });
+    if (key === "c.cityLine" || key === "c.city") patch({ venue_city: value });
+    if (key === "c.address") patch({ venue_address: value });
+    if (key === "c.hours" || key === "c.time") patch({ ceremony_time: value });
+    if (key === "c.rsvpBy") {
+      const rsvpDate = parseFrenchDate(value);
+      if (rsvpDate) patch({ rsvp_deadline: rsvpDate });
+    }
+    if (key === "nousNousMarions") patch({ invitation_title: value });
+    if (key === "ouverture.indice") patch({ model_settings: { ...(draft.model_settings || {}), opening_hint: value } });
+    if (key === "ouverture.bouton") patch({ model_settings: { ...(draft.model_settings || {}), opening_button: value } });
+    if (key === "transport.texte") patch({ model_settings: { ...(draft.model_settings || {}), transport: value } });
+    if (key === "cadeau.texte") patch({ model_settings: { ...(draft.model_settings || {}), gift: value } });
+    if (key === "dressCode.tenue") patch({ dress_code: value });
+    if (key === "dressCode.precisions") patch({ dress_code_note: value });
+    if (key === "dressCode.consigne") patch({ model_settings: { ...(draft.model_settings || {}), dress_consigne: value } });
+    if (/^programme\.\d+\.[12]$/.test(key)) {
+      const [, indexText, fieldText] = key.split(".");
+      const index = Number(indexText);
+      const field = fieldText === "1" ? "title" : "description";
+      const schedule = (draft.schedule || []).map((row, rowIndex) => rowIndex === index ? { ...row, [field]: value } : row);
+      patch({ schedule });
+    }
+    if (/^programme\.\d+\.0$/.test(key)) {
+      const index = Number(key.split(".")[1]);
+      const schedule = (draft.schedule || []).map((row, rowIndex) => rowIndex === index ? { ...row, time: value } : row);
+      patch({ schedule });
+    }
+
+    setDirty(true);
+    setDraft((current) => {
+      const settings = current.model_settings || {};
+      return {
+        ...current,
+        model_settings: {
+          ...settings,
+          custom_texts: { ...(settings.custom_texts || {}), [key]: value },
+        },
+      };
+    });
+    setSelection((current) => current ? { ...current, text: value, value } : current);
+  };
+
+  const setSelectedPhoto = (photoKey, file) => {
+    const settings = draft.model_settings || {};
+    const photos = { ...(settings.photos || {}) };
+    if (!file) {
+      delete photos[photoKey];
+      patch({ model_settings: { ...settings, photos } });
+      return;
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      toast.error("La photo doit faire 5 Mo maximum.");
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = () => patch({ model_settings: { ...settings, photos: { ...photos, [photoKey]: reader.result } } });
+    reader.readAsDataURL(file);
+  };
+
+  const resetSelectionStyle = () => {
+    if (!selection) return;
+    const settings = draft.model_settings || {};
+    const elements = { ...(settings.elements || {}) };
+    delete elements[selection.key];
+    patch({ model_settings: { ...settings, elements } });
+  };
 
   const save = async () => {
     if (!draft) return;
@@ -58,35 +161,12 @@ function DesignPage() {
       for (const key of EDITABLE) payload[key] = draft[key];
       await apiRequest(`/api/weddings/${encodeURIComponent(weddingId)}`, { method: "PATCH", body: payload });
       await reload();
+      setDirty(false);
       toast.success("Faire-part enregistré");
     } catch {
       toast.error("L'enregistrement a échoué");
     } finally {
       setSaving(false);
-    }
-  };
-
-  const upload = async (event) => {
-    const file = event.target.files?.[0];
-    if (!file) return;
-    setUploading(true);
-    try {
-      if (file.size > 5 * 1024 * 1024) throw new Error("L'image doit faire 5 Mo maximum.");
-      const dataUrl = await new Promise((resolve, reject) => {
-        const reader = new FileReader();
-        reader.onload = () => resolve(reader.result);
-        reader.onerror = () => reject(new Error("Lecture du fichier impossible."));
-        reader.readAsDataURL(file);
-      });
-      const result = await apiRequest(`/api/weddings/${encodeURIComponent(weddingId)}/cover`, {
-        method: "POST",
-        body: { dataUrl },
-      });
-      patch({ cover_image: result.cover_image });
-    } catch {
-      toast.error("Envoi de l'image impossible");
-    } finally {
-      setUploading(false);
     }
   };
 
@@ -101,11 +181,11 @@ function DesignPage() {
 
   return (
     <div className="space-y-8">
-      <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
+      <div className="sticky top-0 z-30 -mx-5 border-b border-border/60 bg-background/95 px-5 py-3 backdrop-blur sm:static sm:mx-0 sm:border-0 sm:px-0 sm:py-0 flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
         <div>
           <h2 className="font-heading text-[24px]">Personnaliser le faire-part</h2>
           <p className="mt-0.5 text-[13px] text-muted-foreground">
-            L'aperçu se met à jour au fur et à mesure. Pensez à enregistrer.
+            {dirty ? "Modifications visibles immédiatement · En attente d’enregistrement." : "L'aperçu se met à jour au fur et à mesure. Pensez à enregistrer."}
           </p>
         </div>
         <div className="flex items-center gap-2">
@@ -117,14 +197,14 @@ function DesignPage() {
               </a>
             </Button>
           )}
-          <Button onClick={save} disabled={saving} className="h-9 rounded-sm text-[11.5px] uppercase tracking-[0.12em]">
+          <Button onClick={save} disabled={saving || !dirty} className="h-9 rounded-sm text-[11.5px] uppercase tracking-[0.12em]">
             {saving ? "Enregistrement…" : "Enregistrer"}
           </Button>
         </div>
       </div>
 
-      <div className="grid gap-10 lg:grid-cols-[1fr_400px]">
-        <div className="space-y-10">
+      <div className="grid gap-6 lg:grid-cols-[1fr_400px] lg:gap-10">
+        <div className="order-2 space-y-6 lg:order-1 lg:space-y-10">
           <section>
             <h3 className="font-heading text-[19px]">Modèle</h3>
             <div className="mt-4">
@@ -142,34 +222,70 @@ function DesignPage() {
           </section>
 
           <section>
-            <h3 className="font-heading text-[19px]">Style</h3>
-            <div className="mt-4">
-              <ThemeEditor theme={draft.theme || {}} onChange={(theme) => patch({ theme })} />
-            </div>
-          </section>
-
-          <section>
-            <h3 className="font-heading text-[19px]">Textes et détails</h3>
-            <div className="mt-4">
-              <TextEditor draft={draft} onChange={patch} onUpload={upload} uploading={uploading} />
-            </div>
-          </section>
-
-          <section>
             <h3 className="font-heading text-[19px]">Programme</h3>
             <div className="mt-4">
               <ProgrammeEditor
-                schedule={draft.schedule || []}
+                schedule={draft.schedule}
                 onChange={(schedule) => patch({ schedule })}
               />
             </div>
           </section>
+
+          <section>
+            <h3 className="font-heading text-[19px]">Sections visibles</h3>
+            <div className="mt-4 space-y-3 rounded-sm border border-border p-4">
+              {[
+                ["transport", "Transport"],
+                ["gift", "Cadeau / formule"],
+                ["photo", "Photo"],
+              ].map(([key, label]) => {
+                const hidden = draft.model_settings?.hidden_sections || [];
+                const checked = !hidden.includes(key);
+                return (
+                  <div key={key} className="flex items-center justify-between gap-4">
+                    <span className="text-[12px] text-foreground">{label}</span>
+                    <Switch
+                      checked={checked}
+                      onCheckedChange={(visible) => {
+                        const settings = draft.model_settings || {};
+                        const currentHidden = settings.hidden_sections || [];
+                        const nextHidden = visible
+                          ? currentHidden.filter((item) => item !== key)
+                          : [...new Set([...currentHidden, key])];
+                        patch({ model_settings: { ...settings, hidden_sections: nextHidden } });
+                      }}
+                      aria-label={`Afficher ${label}`}
+                    />
+                  </div>
+                );
+              })}
+            </div>
+          </section>
+
+          <section>
+            <h3 className="font-heading text-[19px]">Édition directe</h3>
+            <div className="mt-4">
+              <ContextEditor
+                selection={selection ? { ...selection, value: selection.value ?? selection.text, onTextChange: setSelectedText } : null}
+                draft={draft}
+                onChange={patch}
+                onReset={resetSelectionStyle}
+                onPhoto={setSelectedPhoto}
+                onAddressChange={(address) => patch({ venue_address: address })}
+              />
+            </div>
+          </section>
+
         </div>
 
-        <div className="lg:sticky lg:top-24 lg:self-start">
+        <div className="order-1 lg:sticky lg:top-24 lg:order-2 lg:self-start">
           <p className="label-caps">Aperçu</p>
-          <div className="mt-3 aspect-[3/4] overflow-y-auto overscroll-contain rounded-sm border border-border shadow-[0_24px_70px_-45px_rgba(34,31,27,0.7)]">
-            <InvitationPreview wedding={draft} compact={false} preview />
+          <div className="mx-auto mt-3 w-full max-w-[240px]">
+            <SelectedModelPreview wedding={draft} phoneFrame onSelection={(item) => setSelection({
+              key: item.key,
+              text: item.text,
+              value: item.text,
+            })} />
           </div>
           <p className="mt-3 text-center text-[11.5px] text-muted-foreground">
             Rendu du faire-part numérique

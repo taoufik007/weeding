@@ -151,6 +151,16 @@ html, body { margin: 0; height: 100%; overflow: hidden; background-color: #efe6d
                 </div>
               </fieldset>
               <div style="display: flex; flex-direction: column; gap: 8px"><label for="pr-name" style="font-family: 'Cormorant Garamond', serif; font-weight: 500; font-size: 17px; line-height: 22px; color: #4f5538">Nom complet</label><input id="pr-name" class="pf" type="text" autocomplete="name" placeholder="Votre nom" data-attr-value="rName" data-change="setName"></div>
+              <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px">
+                <div style="display: flex; flex-direction: column; gap: 8px"><label for="pr-email" style="font-family: 'Cormorant Garamond', serif; font-weight: 500; font-size: 16px; color: #4f5538">E-mail</label><input id="pr-email" class="pf" type="email" autocomplete="email" placeholder="nom@example.com"></div>
+                <div style="display: flex; flex-direction: column; gap: 8px"><label for="pr-phone" style="font-family: 'Cormorant Garamond', serif; font-weight: 500; font-size: 16px; color: #4f5538">Téléphone</label><div style="display:flex;gap:6px"><select id="pr-phone-code" class="pf" style="width:92px" aria-label="Indicatif"><option>+212</option><option>+33</option><option>+1</option><option>+34</option><option>+32</option><option>+41</option><option>+971</option><option>+966</option></select><input id="pr-phone" class="pf" type="tel" autocomplete="tel" placeholder="6 12 34 56 78"></div></div>
+              </div>
+              <div style="display: flex; flex-direction: column; gap: 8px"><label for="pr-address" style="font-family: 'Cormorant Garamond', serif; font-weight: 500; font-size: 16px; color: #4f5538">Adresse postale</label><input id="pr-address" class="pf" type="text" autocomplete="street-address" placeholder="Adresse complète"></div>
+              <div style="display: grid; grid-template-columns: 110px 1fr; gap: 8px">
+                <div style="display: flex; flex-direction: column; gap: 8px"><label for="pr-postal" style="font-family: 'Cormorant Garamond', serif; font-weight: 500; font-size: 16px; color: #4f5538">Code postal</label><input id="pr-postal" class="pf" type="text" autocomplete="postal-code"></div>
+                <div style="display: flex; flex-direction: column; gap: 8px"><label for="pr-city" style="font-family: 'Cormorant Garamond', serif; font-weight: 500; font-size: 16px; color: #4f5538">Ville</label><input id="pr-city" class="pf" type="text" autocomplete="address-level2"></div>
+              </div>
+              <div style="display: flex; flex-direction: column; gap: 8px"><label for="pr-country" style="font-family: 'Cormorant Garamond', serif; font-weight: 500; font-size: 16px; color: #4f5538">Pays</label><input id="pr-country" class="pf" type="text" autocomplete="country-name" value="Maroc"></div>
               <div data-if="showYes" style="display: contents">
                 <div style="display: flex; align-items: center; justify-content: space-between; gap: 12px">
                   <div id="pr-n-l" style="font-family: 'Cormorant Garamond', serif; font-weight: 500; font-size: 17px; line-height: 22px; color: #4f5538">Nombre de personnes</div>
@@ -198,6 +208,7 @@ html, body { margin: 0; height: 100%; overflow: hidden; background-color: #efe6d
 </div>
 </main>
 <script src="config.js"></script>
+<script src="bridge.js"></script>
 <script src="moteur.js"></script>
 <script src="invitation.js"></script>
 <script src="demarrage.js"></script>

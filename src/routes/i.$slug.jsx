@@ -3,15 +3,14 @@ import { createFileRoute } from "@tanstack/react-router";
 import { Check } from "lucide-react";
 import { apiRequest } from "@/lib/api";
 import { formatShortDate, STATUS_LABELS } from "@/lib/wedding";
-import InvitationCard from "@/components/invitation/InvitationCard";
-import LuxeInvitation from "@/components/invitation/LuxeInvitation";
+import SelectedModelPreview from "@/components/invitation/SelectedModelPreview";
 import RsvpForm from "@/components/invitation/RsvpForm";
 import { Skeleton } from "@/components/ui/skeleton";
 
 export const Route = createFileRoute("/i/$slug")({
   head: () => ({
     meta: [
-      { title: "Votre invitation — Noces" },
+      { title: "Votre invitation — The Unique Invite" },
       { name: "robots", content: "noindex" },
     ],
   }),
@@ -65,18 +64,9 @@ function InvitationPage() {
   }
 
   const luxe = wedding.theme?.variant === "luxe";
-  const rsvpBlock = guest ? (
-    <ThankYou guest={guest} wedding={wedding} />
-  ) : (
-    <RsvpForm
-      wedding={wedding}
-      slug={slug}
-      onSubmitted={setGuest}
-      variant={luxe ? "plain" : undefined}
-    />
-  );
 
-  if (luxe) {
+  if (luxe && !wedding.selected_model_id) {
+    const rsvpBlock = guest ? <ThankYou guest={guest} wedding={wedding} /> : <RsvpForm wedding={wedding} slug={slug} onSubmitted={setGuest} variant="plain" />;
     return (
       <div className="min-h-screen" style={{ background: wedding.theme?.colors?.bg }}>
         <LuxeInvitation wedding={wedding} guestName={guest?.full_name} withGate>
@@ -87,31 +77,21 @@ function InvitationPage() {
   }
 
   return (
-    <div className="min-h-screen bg-background">
-      <PublicHeader />
-      <main className="mx-auto w-full max-w-5xl px-5 py-12 sm:py-16">
-        <div className="grid gap-10 lg:grid-cols-[minmax(0,400px)_1fr] lg:items-start">
-          <div className="mx-auto w-full max-w-sm">
-            <div className="aspect-[3/4] overflow-hidden rounded-sm border border-border shadow-[0_30px_80px_-50px_rgba(34,31,27,0.8)]">
-              <InvitationCard wedding={wedding} guestName={guest?.full_name} />
-            </div>
-            <p className="mt-4 text-center text-[11.5px] uppercase tracking-[0.16em] text-muted-foreground">
-              {[formatShortDate(wedding.wedding_date), wedding.venue_city].filter(Boolean).join(" · ")}
-            </p>
-          </div>
-
-          <div>{rsvpBlock}</div>
-        </div>
-      </main>
-    </div>
+    <main className="h-[100dvh] w-full overflow-hidden bg-[#efe6d6]">
+      <div className="h-full w-full">
+        <SelectedModelPreview wedding={wedding} guestName={guest?.full_name} phoneFrame={false} />
+      </div>
+    </main>
   );
 }
 
 function PublicHeader() {
   return (
     <header className="border-b border-border/70 py-5 text-center">
-      <span className="font-heading text-[22px] leading-none">Noces</span>
-      <span className="ml-1 inline-block h-1 w-1 rounded-full align-middle bg-accent" />
+      <span className="mx-auto flex w-fit items-center gap-2" lang="en">
+        <img src="/img/the-unique-invite-logo.png" alt="" className="h-9 w-9 rounded-full border border-[#d6b370]/60 bg-[#fbf6e8] p-1" />
+        <span className="text-[25px] leading-none" style={{ fontFamily: '"Pinyon Script", cursive' }}>The Unique Invite</span>
+      </span>
     </header>
   );
 }

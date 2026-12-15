@@ -642,3 +642,31 @@ class Component extends DCLogic {
 }
 
 window.Component = Component;
+
+window.addEventListener("message", function (event) {
+  if (!event.data || event.data.type !== "unique-invite-live-update") return;
+  var wedding = event.data.wedding || {};
+  COUPLE.n1 = wedding.partner_one || "";
+  COUPLE.n2 = wedding.partner_two || "";
+  COUPLE.venue = wedding.venue_name || "";
+  COUPLE.address = wedding.venue_address || "";
+  COUPLE.city = wedding.venue_city || "";
+  COUPLE.hours = wedding.ceremony_time || "";
+  COUPLE.rsvpBy = wedding.rsvp_deadline || "";
+  ADDRESS = [COUPLE.venue, COUPLE.address, COUPLE.city].filter(function (value) { return value; }).join(", ");
+
+  if (wedding.wedding_date) {
+    var day = new Date(wedding.wedding_date + "T12:00:00Z");
+    if (!Number.isNaN(day.getTime())) {
+      COUPLE.dateCaps = new Intl.DateTimeFormat("fr-FR", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }).format(day);
+      var hour = /^([0-1]?\d|2[0-3])h?([0-5]\d)?/.exec(wedding.ceremony_time || "");
+      var hourText = hour ? ((hour[1].length === 1 ? "0" : "") + hour[1] + ":" + (hour[2] || "00") + ":00+01:00") : "15:30:00+01:00";
+      COUPLE.when = new Date(wedding.wedding_date + "T" + hourText).getTime();
+    }
+  } else {
+    COUPLE.dateCaps = "";
+    COUPLE.when = null;
+  }
+
+  if (window.MOTEUR) window.MOTEUR.refresh();
+});

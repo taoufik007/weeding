@@ -26,38 +26,32 @@ export default function SiteHeader() {
           : "border-transparent bg-[#173a2d]"
       }`}
     >
-      <div className="mx-auto flex h-16 w-full max-w-6xl items-center justify-between gap-3 px-5 sm:px-8 lg:px-10">
+      <div className="mx-auto flex h-16 w-full max-w-6xl items-center justify-start gap-3 px-5 sm:px-8 lg:px-10">
         
         {/* 1. LOGO */}
-        <Link to="/" lang="fr" className="flex items-baseline gap-2">
-          <span 
-            className="font-heading text-[26px] leading-none tracking-tight transition-colors"
-            style={{ color: menuColor }}
-          >
-            Noces
-          </span>
-          <span className="h-1 w-1 rounded-full bg-accent" />
+        <Link to="/" lang="en" aria-label="The Unique Invite, accueil" className="grid h-12 w-12 shrink-0 place-items-center rounded-full border border-[#d6b370]/60 bg-[#fbf6e8] p-0.5 shadow-sm sm:h-14 sm:w-14">
+          <img src="/favicon.png" alt="" className="h-full w-full object-contain" />
         </Link>
 
         {/* 2. MENU CENTRAL */}
-        <nav className="hidden items-center gap-8 md:flex transition-colors">
+        <nav className="hidden shrink-0 items-center gap-6 transition-colors xl:ml-5 xl:flex">
           <a 
             href="#etapes" 
-            className="label-caps transition-colors hover:opacity-70"
+            className="label-caps whitespace-nowrap transition-colors hover:opacity-70"
             style={{ color: menuColor }}
           >
             {t("nav.how")}
           </a>
           <a 
             href="#modeles" 
-            className="label-caps transition-colors hover:opacity-70"
+            className="label-caps whitespace-nowrap transition-colors hover:opacity-70"
             style={{ color: menuColor }}
           >
             {t("nav.models")}
           </a>
           <a 
             href="#fonctionnalites" 
-            className="label-caps transition-colors hover:opacity-70"
+            className="label-caps whitespace-nowrap transition-colors hover:opacity-70"
             style={{ color: menuColor }}
           >
             {t("nav.features")}
@@ -65,7 +59,7 @@ export default function SiteHeader() {
         </nav>
 
         {/* 3. ACTIONS */}
-        <div className="flex items-center gap-2">
+        <div className="ml-auto flex items-center gap-2">
           
           {/* On force la couleur du LanguageSwitcher via un div parent avec style */}
           <div 

@@ -2,6 +2,10 @@
 
 Application de faire-part et de gestion des invités. Interface React 19 avec TanStack Start; authentification et données métier servies par une API Node/Express qui écrit dans MariaDB.
 
+## Intégration des modèles d'invitation
+
+Les règles complètes pour créer un nouveau modèle compatible avec l'éditeur, les photos, le RSVP, Google Maps et l'isolation des données sont décrites dans [MODEL_INTEGRATION_GUIDE.md](MODEL_INTEGRATION_GUIDE.md).
+
 ## Démarrer en local
 
 Prérequis: Node.js 22+, npm et Docker Desktop démarré.
@@ -25,6 +29,8 @@ Le volume `mariadb_data` conserve les données entre les redémarrages. `docker 
 ## Données persistées
 
 - Comptes: nom, e-mail, mot de passe PBKDF2-SHA256 et rôle.
+- Demandes d'inscription: coordonnées et code OTP à usage unique (10 minutes), formule et modèle; aucun compte n'est activé avant vérification et approbation.
+- Commandes de packs: formule, prix, durée, modèle choisi, statut d'approbation et administrateur approbateur.
 - Sessions: jeton aléatoire HttpOnly dans le navigateur, hash SHA-256 seulement dans MariaDB, expiration après sept jours.
 - Mariages: informations du couple, lieu, date, programme JSON, textes, thème, modèle, préférences courrier, publication et slug public.
 - Invités: coordonnées, adresse postale, statut RSVP, nombre de convives, message, origine et date de relance.
@@ -35,6 +41,10 @@ Les changements de conception sont sauvegardés par le bouton **Enregistrer**. L
 ## E-mail et réinitialisation
 
 En développement sans SMTP, le formulaire de mot de passe oublié affiche le lien de test dans l’interface. Pour l’envoi réel, renseignez `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `SMTP_FROM`, `SMTP_SECURE` et `APP_ORIGIN` dans les variables du serveur. En production, gardez ces secrets hors du dépôt et activez HTTPS.
+
+La vérification WhatsApp nécessite un numéro WhatsApp Business Cloud API, un `WHATSAPP_PHONE_NUMBER_ID`, un jeton `WHATSAPP_ACCESS_TOKEN`, la version Graph utilisée et un modèle OTP approuvé correspondant à `WHATSAPP_OTP_TEMPLATE_NAME` / `WHATSAPP_OTP_TEMPLATE_LANGUAGE`. Le numéro de support seul ne suffit pas à envoyer des codes. Si ces variables serveur ne sont pas configurées, les clients peuvent choisir la vérification par e-mail. Définissez aussi `AUTH_OTP_SECRET` avec une valeur aléatoire longue en production.
+
+L’espace administrateur (`/admin/orders`) permet de consulter les demandes et tous les comptes, d’approuver ou refuser les commandes, de bloquer ou réactiver un accès et de promouvoir un compte approuvé. La durée du pack démarre à l’approbation; une fois expirée, la connexion est refusée. Un administrateur peut aussi inviter un autre administrateur par e-mail, qui choisit son mot de passe via un lien à usage unique. Pour créer le premier administrateur, attribuez le rôle `admin` à un compte approuvé dans MariaDB.
 
 ## Vérification
 

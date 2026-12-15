@@ -9,20 +9,30 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import StatTile from "@/components/app/StatTile";
 import InvitationCard from "@/components/invitation/InvitationCard";
+import SelectedModelPreview from "@/components/invitation/SelectedModelPreview";
+import { useAuth } from "@/lib/AuthContext";
+import { hasPackageFeature } from "@/lib/registration-catalog";
 
 export const Route = createFileRoute("/_authed/weddings/$weddingId/")({
-  head: () => ({ meta: [{ title: "Aperçu — Noces" }] }),
+  head: () => ({ meta: [{ title: "Aperçu — The Unique Invite" }] }),
   component: OverviewPage,
 });
 
 function OverviewPage() {
   const { weddingId } = Route.useParams();
+  const { user } = useAuth();
+  const canManageGuests = user?.role === "admin" || hasPackageFeature(user?.packageKey, "standard");
   const { wedding } = useWedding(weddingId);
   const [stats, setStats] = useState(null);
   const [recent, setRecent] = useState([]);
 
   useEffect(() => {
     let alive = true;
+    if (!canManageGuests) {
+      setStats(null);
+      setRecent([]);
+      return () => { alive = false; };
+    }
     const run = async () => {
       const { stats, guests } = await apiRequest(`/api/weddings/${encodeURIComponent(weddingId)}/guests`);
       if (!alive) return;
@@ -33,7 +43,7 @@ function OverviewPage() {
     return () => {
       alive = false;
     };
-  }, [weddingId]);
+  }, [weddingId, canManageGuests]);
 
   const copyLink = async () => {
     if (!wedding?.slug) return;
@@ -52,15 +62,16 @@ function OverviewPage() {
 
   return (
     <div className="space-y-8">
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+      {canManageGuests && <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
         <StatTile label="Invités" value={stats ? stats.total : "—"} hint="Foyers contactés" />
         <StatTile label="Présents" value={stats ? stats.confirmed : "—"} tone="accent" hint="Ont confirmé" />
         <StatTile label="En attente" value={stats ? stats.pending : "—"} hint="Sans réponse" />
         <StatTile label="Taux de réponse" value={stats ? `${responseRate}%` : "—"} hint={`${stats ? stats.declined : 0} absence(s)`} />
-      </div>
+      </div>}
 
-      <div className="grid gap-8 lg:grid-cols-[1.1fr_0.9fr]">
+      <div className={`grid gap-8 ${canManageGuests ? "lg:grid-cols-[1.1fr_0.9fr]" : "lg:grid-cols-2"}`}>
         <div className="space-y-6">
+          {canManageGuests && (
           <section className="rounded-sm border border-border bg-card">
             <div className="flex items-center justify-between border-b border-border px-5 py-4">
               <h2 className="font-heading text-[20px]">Dernières réponses</h2>
@@ -94,6 +105,7 @@ function OverviewPage() {
               </ul>
             )}
           </section>
+          )}
 
           <section className="rounded-sm border border-border bg-card p-5">
             <h2 className="font-heading text-[20px]">Votre lien d'invitation</h2>
@@ -124,9 +136,13 @@ function OverviewPage() {
               Personnaliser
             </Link>
           </div>
-          <div className="aspect-[3/4] overflow-hidden rounded-sm border border-border shadow-[0_20px_60px_-40px_rgba(34,31,27,0.6)]">
+          <div className="mx-auto w-full max-w-[240px]">
             {wedding ? (
-              <InvitationCard wedding={wedding} />
+              wedding.selected_model_id ? (
+                <SelectedModelPreview wedding={wedding} />
+              ) : (
+                <InvitationCard wedding={wedding} />
+              )
             ) : (
               <Skeleton className="h-full w-full rounded-none" />
             )}

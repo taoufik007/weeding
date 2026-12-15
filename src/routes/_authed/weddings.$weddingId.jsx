@@ -6,7 +6,7 @@ import WeddingTabs from "@/components/app/WeddingTabs";
 import { Skeleton } from "@/components/ui/skeleton";
 
 export const Route = createFileRoute("/_authed/weddings/$weddingId")({
-  head: () => ({ meta: [{ title: "Votre mariage — Noces" }] }),
+  head: () => ({ meta: [{ title: "Votre mariage — The Unique Invite" }] }),
   component: WeddingLayout,
 });
 

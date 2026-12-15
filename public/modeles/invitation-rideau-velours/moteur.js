@@ -41,6 +41,11 @@
       stage.style.setProperty('--' + k.replace(/\./g, '-'), String(v));
     });
     all('[data-bind]').forEach(function (el) { var v = flat[el.getAttribute('data-bind')]; el.textContent = v == null ? '' : v; });
+    all('[data-t],[data-bind],[data-invite-key]').forEach(function (el) {
+      var customTexts = window.__UNIQUE_INVITE_CUSTOM_TEXTS || {};
+      var key = el.getAttribute('data-t') || el.getAttribute('data-bind') || el.dataset.inviteKey || '';
+      if (Object.prototype.hasOwnProperty.call(customTexts, key)) el.textContent = customTexts[key];
+    });
     all('[data-if]').forEach(function (el) { el.hidden = !flat[el.getAttribute('data-if')]; });
     all('*').forEach(function (el) {
       for (var i = 0; i < el.attributes.length; i++) {

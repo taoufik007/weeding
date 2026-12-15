@@ -5,6 +5,10 @@ import { Textarea } from "@/components/ui/textarea";
 
 export default function TextEditor({ draft, onChange, onUpload, uploading }) {
   const set = (key) => (event) => onChange({ [key]: event.target.value });
+  const modelSettings = draft.model_settings || {};
+  const setModel = (key) => (event) => onChange({
+    model_settings: { ...modelSettings, [key]: event.target.value },
+  });
 
   return (
     <div className="space-y-5">
@@ -82,6 +86,15 @@ export default function TextEditor({ draft, onChange, onUpload, uploading }) {
 
       <div className="grid gap-3 sm:grid-cols-2">
         <div className="space-y-1.5">
+          <Label htmlFor="rsvp_deadline">Date limite de réponse</Label>
+          <Input
+            id="rsvp_deadline"
+            type="date"
+            value={draft.rsvp_deadline || ""}
+            onChange={set("rsvp_deadline")}
+          />
+        </div>
+        <div className="space-y-1.5">
           <Label htmlFor="dress_code">Dress code</Label>
           <Input
             id="dress_code"
@@ -98,6 +111,37 @@ export default function TextEditor({ draft, onChange, onUpload, uploading }) {
             onChange={set("dress_code_note")}
             placeholder="Tenue de soirée"
           />
+        </div>
+      </div>
+
+      <div className="space-y-4 rounded-sm border border-border p-4">
+        <div>
+          <p className="label-caps">Informations du modèle</p>
+          <p className="mt-1 text-[11.5px] leading-relaxed text-muted-foreground">
+            Ces textes apparaissent dans le modèle sélectionné et restent propres à votre faire-part.
+          </p>
+        </div>
+        <div className="grid gap-3 sm:grid-cols-2">
+          <div className="space-y-1.5">
+            <Label htmlFor="opening_hint">Texte d'ouverture</Label>
+            <Input id="opening_hint" value={modelSettings.opening_hint || ""} onChange={setModel("opening_hint")} placeholder="Glissez le doigt dans les perles" />
+          </div>
+          <div className="space-y-1.5">
+            <Label htmlFor="opening_button">Bouton d'ouverture</Label>
+            <Input id="opening_button" value={modelSettings.opening_button || ""} onChange={setModel("opening_button")} placeholder="Ouvrir le rideau" />
+          </div>
+          <div className="space-y-1.5">
+            <Label htmlFor="transport">Informations transport</Label>
+            <Input id="transport" value={modelSettings.transport || ""} onChange={setModel("transport")} placeholder="Parking, accès, navette…" />
+          </div>
+          <div className="space-y-1.5">
+            <Label htmlFor="gift">Texte cadeau / voyage</Label>
+            <Input id="gift" value={modelSettings.gift || ""} onChange={setModel("gift")} placeholder="Votre présence est notre plus beau cadeau" />
+          </div>
+        </div>
+        <div className="space-y-1.5">
+          <Label htmlFor="rsvp_address">Adresse de réception des réponses</Label>
+          <Input id="rsvp_address" type="email" value={modelSettings.rsvp_address || ""} onChange={setModel("rsvp_address")} placeholder="reponses@example.com" />
         </div>
       </div>
 

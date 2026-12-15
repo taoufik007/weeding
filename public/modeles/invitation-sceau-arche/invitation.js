@@ -8,12 +8,13 @@
 //    tenue, réponse, photo des mariés à gratter (en arche).
 // Réglages (onglet Tweaks) : music, volume, editPhoto (pour déposer la photo).
 
-// Infos du couple : dans config.js
-var COUPLE = Object.assign({}, (window.INVITATION || {}).couple || {});
-COUPLE.when = COUPLE.dateMariage ? new Date(COUPLE.dateMariage).getTime() : null;   // compte à rebours et agenda
+// Infos du couple : l'objet reste partagé avec le bridge pour les mises à jour live
+var COUPLE = (window.INVITATION || {}).couple || {};
 var H = 844;
 var SECS = ['arch', 'cd', 'day', 'lieu', 'info', 'rsvp', 'photo', 'end'];
-var ADDRESS = COUPLE.venue + ', ' + COUPLE.address + ', ' + COUPLE.city;
+function addressForLinks() {
+  return [COUPLE.venue, COUPLE.address, COUPLE.city].filter(function (v) { return !!v; }).join(', ');
+}
 var CHORDS = [[60, 64, 67, 71], [57, 60, 64, 67], [53, 57, 60, 64], [55, 59, 62, 65]];
 var MELODY = [76, 79, 77, 74, 72, 76, 74, 71];
 var STEP_T = 0.32;
@@ -305,8 +306,9 @@ class Component extends DCLogic {
   }
 
   copyAddress() {
-    var self = this, done = function (ok) { self.setState({ copyMsg: ok ? 'Adresse copiée.' : ADDRESS }); self.later(3000, function () { self.setState({ copyMsg: '' }); }); };
-    try { navigator.clipboard.writeText(ADDRESS).then(function () { done(true); }, function () { done(false); }); } catch (e) { done(false); }
+    var ADDRESS_NOW = addressForLinks();
+    var self = this, done = function (ok) { self.setState({ copyMsg: ok ? 'Adresse copiée.' : ADDRESS_NOW }); self.later(3000, function () { self.setState({ copyMsg: '' }); }); };
+    try { navigator.clipboard.writeText(ADDRESS_NOW).then(function () { done(true); }, function () { done(false); }); } catch (e) { done(false); }
   }
 
   submit(e) {
@@ -343,7 +345,9 @@ class Component extends DCLogic {
     var F = this._f, st = this.st(), step = this.step(), closed = step === -1, open = step >= 4;
     var seenRaw = st.seen || {}, seen = {}, seenY = {}, seenR = {};
     SECS.forEach(function (k) { var s = !!seenRaw[k]; seen[k] = s ? 1 : 0; seenY[k] = s ? 0 : 26; seenR[k] = s ? 0 : 14; });
-    var hasDate = typeof COUPLE.when === 'number';
+    COUPLE.when = COUPLE.dateMariage ? new Date(COUPLE.dateMariage).getTime() : null;
+    var ADDRESS_NOW = addressForLinks();
+    var hasDate = typeof COUPLE.when === 'number' && !isNaN(COUPLE.when);
     var left = hasDate ? Math.max(0, Math.floor((COUPLE.when - (st.now || Date.now())) / 1000)) : 0;
     var dd = Math.floor(left / 86400), hh = Math.floor(left % 86400 / 3600), mm = Math.floor(left % 3600 / 60), ss = left % 60;
     var yes = st.rAtt === 'oui', no = st.rAtt === 'non', people = st.people || 1;
@@ -370,13 +374,13 @@ class Component extends DCLogic {
       seen: seen, seenY: seenY, seenR: seenR,
       cd: hasDate ? [{ v: '' + dd, l: 'jours' }, { v: pad(hh), l: 'heures' }, { v: pad(mm), l: 'min' }, { v: pad(ss), l: 'sec' }] : [{ v: '–', l: 'jours' }, { v: '–', l: 'heures' }, { v: '–', l: 'min' }, { v: '–', l: 'sec' }],
       cdLabel: hasDate ? 'Il reste ' + dd + ' jours, ' + hh + ' heures et ' + mm + ' minutes avant le mariage' : 'Compte à rebours : date à venir',
-      c: { n1: COUPLE.n1, n2: COUPLE.n2, names: COUPLE.n1 + ' & ' + COUPLE.n2, ar: COUPLE.ar, day: COUPLE.day, date: COUPLE.date, time: COUPLE.time,
-           city: COUPLE.city, venue: COUPLE.venue, address: COUPLE.address, rsvpBy: COUPLE.rsvpBy },
+      c: { n1: COUPLE.n1, n2: COUPLE.n2, partnerOne: COUPLE.n1, partnerTwo: COUPLE.n2, names: COUPLE.n1 + ' & ' + COUPLE.n2, ar: COUPLE.ar, day: COUPLE.day, date: COUPLE.date, dateCaps: COUPLE.date, time: COUPLE.time, hours: COUPLE.time,
+           city: COUPLE.city, cityLine: COUPLE.city, venue: COUPLE.venue, address: COUPLE.address, rsvpBy: COUPLE.rsvpBy },
       hasAr: !!COUPLE.ar,
-      mapUrl: 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(ADDRESS),
-      wazeUrl: 'https://waze.com/ul?q=' + encodeURIComponent(ADDRESS),
+      mapUrl: 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(ADDRESS_NOW),
+      wazeUrl: 'https://waze.com/ul?q=' + encodeURIComponent(ADDRESS_NOW),
       gcalUrl: 'https://calendar.google.com/calendar/render?action=TEMPLATE&text=' + encodeURIComponent('Mariage de ' + COUPLE.n1 + ' & ' + COUPLE.n2) +
-        (hasDate ? '&dates=' + gdate(COUPLE.when) + '/' + gdate(COUPLE.when + 6 * 3600000) : '') + '&location=' + encodeURIComponent(ADDRESS),
+        (hasDate ? '&dates=' + gdate(COUPLE.when) + '/' + gdate(COUPLE.when + 6 * 3600000) : '') + '&location=' + encodeURIComponent(ADDRESS_NOW),
       copyMsg: st.copyMsg || '',
       scratchPE: editPhoto || st.scratched ? 'none' : 'auto',
       scratchHint: st.scratched ? 'Avec tout notre amour' : 'Grattez l’arche du bout du doigt',

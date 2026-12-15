@@ -163,6 +163,21 @@ function ScaledFrame({ src, title, interactive = false }) {
   );
 }
 
+function ModelWatermark() {
+  return (
+    <div className="nl-watermark" aria-hidden="true">
+      {Array.from({ length: 6 }, (_, index) => (
+        <img
+          key={index}
+          src="/img/the-unique-invite-logo.png"
+          alt=""
+          style={{ transform: `rotate(${index % 2 === 0 ? -8 : 8}deg)` }}
+        />
+      ))}
+    </div>
+  );
+}
+
 /* ------------------------------------------------------------------ */
 /* Carte modèle                                                        */
 /* ------------------------------------------------------------------ */
@@ -301,6 +316,7 @@ function ModelModal({ model, onClose }) {
         <div className="rounded-[2.1rem] bg-black p-[3px]">
           <div className="relative overflow-hidden rounded-[1.9rem] bg-white" style={{ width: size.w, height: size.h }}>
             <ScaledFrame src={model.src} title={model.name} interactive />
+            <ModelWatermark />
             <div className="pointer-events-none absolute left-1/2 top-2 z-20 h-5 w-20 -translate-x-1/2 rounded-full bg-black/95" aria-hidden="true" />
             <div
               className="pointer-events-none absolute inset-0 z-10"
@@ -513,6 +529,8 @@ const CSS = `
 .nl-bulb{position:absolute;left:50%;top:12px;width:7px;height:11px;margin-left:-3.5px;border-radius:50% 50% 55% 55%;box-shadow:0 0 14px 3px currentColor;animation:nl-twinkle 2.6s ease-in-out infinite}
 @keyframes nl-twinkle{0%,100%{opacity:1;filter:brightness(1.2)}50%{opacity:.4;filter:brightness(.8)}}
 .nl-bauble{position:absolute;top:0;display:flex;flex-direction:column;align-items:center;transform-origin:top center;animation:nl-sway 5.5s ease-in-out infinite}
+.nl-watermark{position:absolute;inset:0;z-index:10;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(3,minmax(0,1fr));place-items:center;overflow:hidden;pointer-events:none;padding:10px 0}
+.nl-watermark img{width:min(88%,155px);height:auto;opacity:.18}
 .nl-string{display:block;width:1px;background:rgba(214,179,112,.65)}
 .nl-cap{display:block;width:9px;height:6px;border-radius:2px 2px 0 0;background:#c9a24b}
 .nl-ball{display:block;border-radius:50%;box-shadow:0 8px 18px -6px rgba(0,0,0,.7),inset -4px -6px 10px rgba(0,0,0,.25)}

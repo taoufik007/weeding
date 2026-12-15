@@ -11,7 +11,7 @@
 // Réglages : dans config.js (musique, volume, IBAN).
 
 // Infos du couple : dans config.js
-var COUPLE = Object.assign({}, (window.INVITATION || {}).couple || {});
+var COUPLE = (window.INVITATION || {}).couple || {};
 COUPLE.when = COUPLE.dateMariage ? new Date(COUPLE.dateMariage).getTime() : null;   // compte à rebours et agenda
 var H = 844;
 var SECS = ['hero', 'reveal', 'cd', 'menu', 'dress', 'gift', 'trans', 'photo', 'rsvp', 'end'];
@@ -498,7 +498,9 @@ class Component extends DCLogic {
     var F = this._f, st = this.st(), step = this.step(), closed = step === -1, open = step >= 4;
     var seenRaw = st.seen || {}, seen = {}, seenY = {};
     SECS.forEach(function (k) { var s = !!seenRaw[k]; seen[k] = s ? 1 : 0; seenY[k] = s ? 0 : 24; });
-    var hasDate = typeof COUPLE.when === 'number';
+    COUPLE.when = COUPLE.dateMariage ? new Date(COUPLE.dateMariage).getTime() : null;
+    ADDRESS = [COUPLE.venue, COUPLE.address, COUPLE.city].filter(function (x) { return x && x.charAt(0) !== '['; }).join(', ');
+    var hasDate = typeof COUPLE.when === 'number' && !isNaN(COUPLE.when);
     var left = hasDate ? Math.max(0, Math.floor((COUPLE.when - (st.now || Date.now())) / 1000)) : 0;
     var dd = Math.floor(left / 86400), hh = Math.floor(left % 86400 / 3600), mm = Math.floor(left % 3600 / 60), ss = left % 60;
     var yes = st.rAtt === 'oui', no = st.rAtt === 'non';
@@ -523,8 +525,8 @@ class Component extends DCLogic {
       // compte à rebours
       cdD: dash || '' + dd, cdH: dash || pad(hh), cdM: dash || pad(mm), cdS: dash || pad(ss),
       cdLabel: hasDate ? 'Il reste ' + dd + ' jours, ' + hh + ' heures et ' + mm + ' minutes avant le mariage' : 'Compte à rebours : date à venir',
-      c: { n1: COUPLE.n1, n2: COUPLE.n2, names: COUPLE.n1 + ' & ' + COUPLE.n2, day: COUPLE.day, month: COUPLE.month, year: COUPLE.year,
-           dateLong: COUPLE.dateLong, venue: COUPLE.venue, address: COUPLE.address, city: COUPLE.city, rsvpBy: COUPLE.rsvpBy },
+      c: { n1: COUPLE.n1, n2: COUPLE.n2, partnerOne: COUPLE.n1, partnerTwo: COUPLE.n2, names: COUPLE.n1 + ' & ' + COUPLE.n2, day: COUPLE.day, month: COUPLE.month, year: COUPLE.year,
+           dateLong: COUPLE.dateLong, dateCaps: COUPLE.dateLong, hours: COUPLE.hours, venue: COUPLE.venue, address: COUPLE.address, city: COUPLE.city, cityLine: COUPLE.city, rsvpBy: COUPLE.rsvpBy },
       mapUrl: 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(ADDRESS || COUPLE.venue),
       gcalUrl: 'https://calendar.google.com/calendar/render?action=TEMPLATE&text=' + encodeURIComponent('Mariage de ' + COUPLE.n1 + ' & ' + COUPLE.n2) +
         (hasDate ? '&dates=' + gdate(COUPLE.when) + '/' + gdate(COUPLE.when + 8 * 3600000) : '') + '&location=' + encodeURIComponent(ADDRESS),
@@ -544,3 +546,29 @@ class Component extends DCLogic {
 
 
 window.Component = Component;
+
+window.addEventListener('message', function (event) {
+  if (!event.data || event.data.type !== 'unique-invite-live-update') return;
+  var wedding = event.data.wedding || {};
+  COUPLE.n1 = wedding.partner_one || '';
+  COUPLE.n2 = wedding.partner_two || '';
+  COUPLE.venue = wedding.venue_name || '';
+  COUPLE.address = wedding.venue_address || '';
+  COUPLE.city = wedding.venue_city || '';
+  COUPLE.hours = wedding.ceremony_time || '';
+  if (wedding.wedding_date) {
+    var day = new Date(wedding.wedding_date + 'T12:00:00Z');
+    if (!isNaN(day.getTime())) {
+      COUPLE.day = String(day.getUTCDate());
+      COUPLE.month = new Intl.DateTimeFormat('fr-FR', { month: 'short', timeZone: 'UTC' }).format(day).replace(/./, function (value) { return value.toUpperCase(); });
+      COUPLE.year = String(day.getUTCFullYear());
+      COUPLE.dateLong = new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }).format(day);
+      COUPLE.dateMariage = wedding.wedding_date + 'T' + (wedding.ceremony_time || '15:30').replace(/h/, ':') + ':00+01:00';
+    }
+  } else {
+    COUPLE.day = ''; COUPLE.month = ''; COUPLE.year = ''; COUPLE.dateLong = ''; COUPLE.dateMariage = '';
+  }
+  COUPLE.rsvpBy = wedding.rsvp_deadline ? new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }).format(new Date(wedding.rsvp_deadline + 'T12:00:00Z')) : '';
+  ADDRESS = [COUPLE.venue, COUPLE.address, COUPLE.city].filter(function (value) { return value; }).join(', ');
+  if (window.MOTEUR && typeof window.MOTEUR.refresh === 'function') window.MOTEUR.refresh();
+});

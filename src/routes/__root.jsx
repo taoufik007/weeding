@@ -12,15 +12,18 @@ export const Route = createRootRoute({
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "Noces — Faire-part de mariage et suivi des invités" },
+      { name: "application-name", content: "The Unique Invite" },
+      { title: "The Unique Invite — Invitations numériques & événements" },
+      { property: "og:site_name", content: "The Unique Invite" },
       {
         name: "description",
         content:
           "Créez un faire-part de mariage à votre image, partagez-le par lien et suivez les réponses de vos invités depuis un seul tableau de bord.",
       },
     ],
-    // No icon link: the platform adds the app's logo when serving.
     links: [
+      { rel: "icon", type: "image/png", href: "/favicon.png", sizes: "256x256" },
+      { rel: "apple-touch-icon", href: "/favicon.png" },
       { rel: "stylesheet", href: appCss },
       { rel: "preconnect", href: "https://fonts.googleapis.com" },
       { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },

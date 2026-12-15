@@ -6,6 +6,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import CountryInput from "@/components/forms/CountryInput";
+import PhoneInput from "@/components/forms/PhoneInput";
 import {
   Select,
   SelectContent,
@@ -95,7 +96,7 @@ export default function RsvpForm({ wedding, slug, onSubmitted, variant }) {
         </div>
         <div className="space-y-1.5">
           <Label htmlFor="rsvp_phone">Téléphone</Label>
-          <Input id="rsvp_phone" value={form.phone} onChange={set("phone")} />
+          <PhoneInput id="rsvp_phone" value={form.phone} onChange={(phone) => setForm((current) => ({ ...current, phone }))} />
         </div>
       </div>
 

@@ -6,11 +6,12 @@ import ShowcaseSection from "@/components/landing/ShowcaseSection";
 import StepsSection from "@/components/landing/StepsSection";
 import TemplatesSection from "@/components/landing/TemplatesSection";
 import FeaturesSection from "@/components/landing/FeaturesSection";
-
+import PricingSection from "@/components/landing/PricingSection";
+import ContactSection from "@/components/landing/ContactSection";
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "Noces — Créez votre faire-part de mariage et suivez vos invités" },
+      { title: "The Unique Invite — Invitations numériques & événements" },
       {
         name: "description",
         content:
@@ -25,12 +26,14 @@ function LandingPage() {
   return (
     <div className="min-h-screen bg-background">
       <SiteHeader />
-      <main>
+         <main>
         <HeroSection />
         <ShowcaseSection />
         <StepsSection />
         <TemplatesSection />
         <FeaturesSection />
+        <PricingSection />
+        <ContactSection />
       </main>
       <SiteFooter />
     </div>
