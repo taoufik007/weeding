@@ -4,6 +4,7 @@
   var couple = invitation.couple || (invitation.couple = {});
   var opening = invitation.ouverture || (invitation.ouverture = {});
   var dressCode = invitation.dressCode || (invitation.dressCode = {});
+  function jsonObject(value) { if (value && typeof value === "object" && !Array.isArray(value)) return value; return {}; }
 
   if (query.get("a")) couple.n1 = query.get("a");
   if (query.get("b")) couple.n2 = query.get("b");
@@ -58,9 +59,17 @@
     var elements = settings.elements || {};
     var editable = document.querySelectorAll("[data-t], [data-bind], .slot[data-photo]");
     Array.prototype.forEach.call(editable, function (element) {
-      var key = element.getAttribute("data-t") || element.getAttribute("data-bind") || (element.getAttribute("data-photo") ? "photo:" + element.getAttribute("data-photo") : "");
-      if (!key) return;
-      var style = elements[key] || {};
+      var rawKey = element.getAttribute("data-t") || element.getAttribute("data-bind") || (element.getAttribute("data-photo") ? "photo:" + element.getAttribute("data-photo") : "");
+      if (!rawKey) return;
+      var key = rawKey;
+      if (key === "photo:photo-lieu.jpg") key = "photo:venue_photo";
+      var scheduleMatch = /^programme\.(\d+)\.([012])$/.exec(key);
+      if (scheduleMatch) {
+        var schedule = Array.isArray(wedding.schedule) ? wedding.schedule : [];
+        var scheduleRow = schedule[Number(scheduleMatch[1])];
+        if (scheduleRow?.id) key = "programme." + scheduleRow.id + "." + scheduleMatch[2];
+      }
+      var style = elements[key] || elements[rawKey] || {};
       element.dataset.inviteKey = key;
       element.style.cursor = "pointer";
       element.style.outline = "none";
@@ -95,7 +104,21 @@
 
   function applyWedding(wedding) {
     var settings = wedding.model_settings || {};
-    window.__UNIQUE_INVITE_CUSTOM_TEXTS = settings.custom_texts || {};
+    var modelId = "invitation-rideau-perles";
+    var modelValues = jsonObject(settings.models && settings.models[modelId]);
+
+    function modelValue(key, fallback) {
+      return Object.prototype.hasOwnProperty.call(modelValues, key) ? modelValues[key] : fallback;
+    }
+
+    var customTexts = Object.assign({}, settings.custom_texts || {});
+    if (Object.prototype.hasOwnProperty.call(modelValues, "welcome_message")) customTexts["welcome.message"] = modelValues.welcome_message;
+    if (Object.prototype.hasOwnProperty.call(modelValues, "transport")) { customTexts["transport.texte"] = modelValues.transport; }
+    if (Object.prototype.hasOwnProperty.call(modelValues, "gift")) { customTexts["cadeau.texte"] = modelValues.gift; }
+    if (Object.prototype.hasOwnProperty.call(modelValues, "dress_consigne")) { customTexts["dressCode.consigne"] = modelValues.dress_consigne; }
+    if (Object.prototype.hasOwnProperty.call(modelValues, "opening_hint")) { customTexts["ouverture.indice"] = modelValues.opening_hint; }
+    if (Object.prototype.hasOwnProperty.call(modelValues, "opening_button")) { customTexts["ouverture.bouton"] = modelValues.opening_button; }
+    window.__UNIQUE_INVITE_CUSTOM_TEXTS = customTexts;
     var names = [wedding.partner_one, wedding.partner_two].filter(Boolean).join(" & ");
     couple.n1 = wedding.partner_one || "";
     couple.n2 = wedding.partner_two || "";
@@ -106,30 +129,65 @@
     couple.hours = wedding.ceremony_time || "";
     couple.rsvpBy = wedding.rsvp_deadline ? formatDate(wedding.rsvp_deadline) : "";
     invitation.nousNousMarions = wedding.invitation_title || "Nous nous marions";
-    invitation.cadeau = { texte: settings.gift || wedding.closing_message || "" };
-    invitation.transport = { texte: settings.transport || "" };
+    invitation.welcome = { message: modelValue("welcome_message", settings.welcome_message || "") };
+    invitation.cadeau = { texte: modelValue("gift", settings.gift || wedding.closing_message || "") };
+    invitation.transport = { texte: modelValue("transport", settings.transport || "") };
     opening.indice = settings.opening_hint || opening.indice;
     opening.bouton = settings.opening_button || opening.bouton;
     dressCode.tenue = wedding.dress_code || dressCode.tenue;
     dressCode.precisions = wedding.dress_code_note || dressCode.precisions;
+    dressCode.consigne = modelValue("dress_consigne", settings.dress_consigne || dressCode.consigne);
     var photos = settings.photos || {};
     Array.prototype.forEach.call(document.querySelectorAll(".slot[data-photo]"), function (slot) {
-      var photoKey = slot.getAttribute("data-photo");
+      var photoKey = slot.getAttribute("data-photo") === "photo-lieu.jpg" ? "venue_photo" : slot.getAttribute("data-photo");
       var oldImage = slot.querySelector("img[data-live-photo]");
       if (oldImage) oldImage.remove();
-      if (photos[photoKey]) {
+      var photoData = photos[photoKey] || (photoKey === "venue_photo" ? photos["photo-lieu.jpg"] : "");
+      if (photoData) {
         var image = new Image();
         image.className = "photo";
         image.dataset.livePhoto = "true";
         image.alt = "Photo du faire-part";
-        image.src = photos[photoKey];
+        image.src = photoData;
         slot.appendChild(image);
       }
     });
     if (Array.isArray(wedding.schedule)) {
-      invitation.programme = wedding.schedule.slice(0, 40).map(function (row) {
+      var scheduleRows = wedding.schedule.slice(0, 40);
+      invitation.programme = scheduleRows.map(function (row) {
         return [row.time || "", row.title || "", row.description || ""];
       });
+
+      var firstSpan = document.querySelector('[data-t^="programme."]');
+      if (firstSpan) {
+        var firstRow = firstSpan.parentElement ? firstSpan.parentElement.parentElement : null;
+        var container = firstRow ? firstRow.parentElement : null;
+        var existingRows = container ? Array.prototype.filter.call(container.children, function (child) {
+          return !!child.querySelector('[data-t^="programme."]');
+        }) : [];
+
+        scheduleRows.forEach(function (row, index) {
+          var rowElement = existingRows[index];
+          if (!rowElement && existingRows[0]) rowElement = container.appendChild(existingRows[0].cloneNode(true));
+          if (!rowElement) return;
+          rowElement.hidden = false;
+          var fields = rowElement.querySelectorAll('[data-t^="programme."]');
+          Array.prototype.forEach.call(fields, function (field) {
+            var suffix = /\.([012])$/.exec(field.getAttribute("data-t"));
+            if (!suffix) return;
+            var stableKey = "programme." + row.id + "." + suffix[1];
+            field.setAttribute("data-t", stableKey);
+            field.dataset.inviteKey = stableKey;
+            field.textContent = row[suffix[1] === "0" ? "time" : suffix[1] === "1" ? "title" : "description"] || "";
+          });
+        });
+
+        existingRows.forEach(function (row, index) {
+          if (index >= scheduleRows.length) row.hidden = true;
+        });
+        var daySection = document.querySelector('section[data-sec="day"]');
+        if (daySection) daySection.hidden = scheduleRows.length === 0;
+      }
     }
 
     function get(path) {
@@ -182,7 +240,15 @@
 
   window.addEventListener("message", function (event) {
     if (!event.data || event.data.type !== "unique-invite-live-update") return;
-    var customTexts = (event.data.wedding.model_settings || {}).custom_texts || {};
+    var liveSettings = event.data.wedding.model_settings || {};
+    var liveModelValues = jsonObject(liveSettings.models && liveSettings.models["invitation-rideau-perles"]);
+    var customTexts = Object.assign({}, liveSettings.custom_texts || {});
+    [
+      ["welcome_message", "welcome.message"], ["transport", "transport.texte"], ["gift", "cadeau.texte"],
+      ["dress_consigne", "dressCode.consigne"], ["opening_hint", "ouverture.indice"], ["opening_button", "ouverture.bouton"]
+    ].forEach(function (mapping) {
+      if (Object.prototype.hasOwnProperty.call(liveModelValues, mapping[0])) customTexts[mapping[1]] = liveModelValues[mapping[0]];
+    });
     window.__UNIQUE_INVITE_CUSTOM_TEXTS = customTexts;
     window.setTimeout(function () {
       document.querySelectorAll("[data-t],[data-bind],[data-invite-key]").forEach(function (element) {

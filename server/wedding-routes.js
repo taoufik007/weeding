@@ -1,4 +1,5 @@
 import crypto from "node:crypto";
+import fs from "node:fs";
 import { hasPackageFeature, REGISTRATION_MODELS } from "../src/lib/registration-catalog.js";
 
 const PUBLIC_FIELDS = [
@@ -15,6 +16,7 @@ const WEDDING_TEXT = {
 const GUEST_TEXT = { full_name: 120, email: 160, phone: 40, address_line: 200, postal_code: 20, city: 80, country: 60, message: 600 };
 const WEDDING_FIELDS = [...Object.keys(WEDDING_TEXT), "wedding_date", "rsvp_deadline", "schedule", "theme", "model_settings", "send_mode", "physical_quantity", "is_published"];
 const GUEST_FIELDS = [...Object.keys(GUEST_TEXT), "status", "party_size"];
+const MODEL_CONFIGS = new Map();
 
 const text = (value, limit) => String(value ?? "").trim().slice(0, limit);
 const normalizeTextEmail = (value) => String(value ?? "").trim().toLowerCase().slice(0, 160);
@@ -38,11 +40,141 @@ const jsonValue = (value, fallback) => {
 };
 const slugPart = (value) => String(value || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "").slice(0, 100);
 
+function ensureScheduleIds(schedule) {
+  if (!Array.isArray(schedule)) return [];
+  return schedule.slice(0, 40).map((item, index) => {
+    const row = {
+      time: typeof item?.time === "string" ? item.time : String(item?.time ?? ""),
+      title: typeof item?.title === "string" ? item.title : String(item?.title ?? ""),
+      description: typeof item?.description === "string" ? item.description : String(item?.description ?? ""),
+    };
+    row.id = typeof item?.id === "string" && item.id ? item.id : `legacy-${index}`;
+    return row;
+  });
+}
+
+function modelConfigFor(modelId) {
+  if (!modelId || MODEL_CONFIGS.has(modelId)) return MODEL_CONFIGS.get(modelId) || null;
+  const model = REGISTRATION_MODELS.find((item) => item.id === modelId);
+  if (!model?.src) return null;
+  const directory = model.src.replace(/\/[^/]+$/, "");
+  try {
+    const config = JSON.parse(fs.readFileSync(new URL(`../public${directory}/config.json`, import.meta.url), "utf8"));
+    MODEL_CONFIGS.set(modelId, config);
+    return config;
+  } catch {
+    MODEL_CONFIGS.set(modelId, null);
+    return null;
+  }
+}
+
+function modelStoredValues(modelSettings, modelId) {
+  const settings = jsonObject(modelSettings);
+  const models = jsonObject(settings.models);
+  return { settings, models, values: jsonObject(models[modelId]) };
+}
+
+function modelFieldValue(settings, modelId, field) {
+  const stored = modelStoredValues(settings, modelId);
+  if (Object.hasOwn(stored.values, field.key)) return stored.values[field.key];
+  for (const legacyKey of field.legacyModelKeys || []) {
+    if (Object.hasOwn(stored.settings, legacyKey)) return stored.settings[legacyKey];
+  }
+  if (field.domKey && stored.settings.custom_texts && Object.hasOwn(stored.settings.custom_texts, field.domKey)) {
+    return stored.settings.custom_texts[field.domKey];
+  }
+  return "";
+}
+
+function validateModelElementStyles(existingSettings, nextSettings, modelConfig) {
+  if (!modelConfig) return;
+  const existingElements = jsonObject(existingSettings.elements);
+  const nextElements = jsonObject(nextSettings.elements);
+  const allowedColors = new Set((modelConfig.allowedColors || []).map((item) => item.value));
+  const allowedFonts = new Set((modelConfig.allowedFonts || []).map((item) => item.id));
+
+  for (const [key, style] of Object.entries(nextElements)) {
+    if (!style || typeof style !== "object") continue;
+    if (style.color && style.color !== existingElements[key]?.color && !allowedColors.has(style.color)) {
+      throw new Error("Couleur non autorisée pour ce modèle.");
+    }
+    if (style.font && style.font !== existingElements[key]?.font && !allowedFonts.has(style.font)) {
+      throw new Error("Police non autorisée pour ce modèle.");
+    }
+    if (style.align && !["left", "center", "right"].includes(style.align)) {
+      throw new Error("Alignement invalide.");
+    }
+    if (style.size != null) {
+      const size = Number(style.size);
+      if (!Number.isFinite(size) || size < 8 || size > 120) throw new Error("Taille de texte invalide.");
+    }
+  }
+}
+
+function modelFieldWarnings(wedding, modelConfig) {
+  if (!modelConfig) return [];
+  const settings = jsonObject(wedding.model_settings);
+  const warnings = [];
+  for (const field of modelConfig.fields || []) {
+    if (field.type === "schedule") {
+      for (const row of wedding.schedule || []) {
+        for (const rowField of field.rowFields || []) {
+          const value = row[rowField.key];
+          if (typeof value === "string" && value.length > rowField.maxLength) {
+            warnings.push({ key: `schedule.${row.id}.${rowField.key}`, message: `Le texte ${rowField.label} du programme contient plus de ${rowField.maxLength} caractères. Il n'a pas été tronqué.`, maxLength: rowField.maxLength });
+          }
+        }
+      }
+      continue;
+    }
+    if (!field.maxLength) continue;
+    if (field.storage === "wedding") {
+      const value = wedding[field.key];
+      if (typeof value === "string" && value.length > field.maxLength) {
+        warnings.push({ key: field.key, message: `Le texte ${field.label} contient plus de ${field.maxLength} caractères. Il n'a pas été tronqué.`, maxLength: field.maxLength });
+      }
+      continue;
+    }
+    if (field.storage !== "model") continue;
+    const value = modelFieldValue(settings, modelConfig.modelId, field);
+    if (typeof value === "string" && value.length > field.maxLength) {
+      warnings.push({ key: field.key, message: `Le texte ${field.label} contient plus de ${field.maxLength} caractères. Il n'a pas été tronqué.`, maxLength: field.maxLength });
+    }
+  }
+  return warnings;
+}
+
+function configuredWeddingField(field, value, existingValue) {
+  if (field.type === "date") return dateValue(value);
+  if (field.type === "schedule") {
+    if (!Array.isArray(value) || value.length > (field.maxItems || 40)) throw new Error("Programme invalide");
+    const existingRows = ensureScheduleIds(jsonValue(existingValue, []));
+    const nextRows = ensureScheduleIds(value);
+    for (const rowField of field.rowFields || []) {
+      nextRows.forEach((row, index) => {
+        const incoming = String(row[rowField.key] ?? "");
+        const existingRow = existingRows.find((item) => item.id === row.id) || existingRows[index] || {};
+        if (incoming.length > rowField.maxLength && incoming !== String(existingRow[rowField.key] ?? "")) {
+          throw new Error(`Le champ ${rowField.label} du programme dépasse ${rowField.maxLength} caractères.`);
+        }
+      });
+    }
+    return JSON.stringify(nextRows);
+  }
+  const incoming = String(value ?? "");
+  if (incoming.length > field.maxLength && incoming !== String(existingValue ?? "")) {
+    throw new Error(`Le champ ${field.label} dépasse ${field.maxLength} caractères.`);
+  }
+  const result = incoming;
+  if (field.required && !result.trim()) throw new Error(`Le champ ${field.label} est obligatoire.`);
+  return result;
+}
+
 function weddingField(key, value) {
   if (key === "wedding_date" || key === "rsvp_deadline") return dateValue(value);
   if (key === "schedule") {
     if (!Array.isArray(value) || value.length > 40) throw new Error("Programme invalide");
-    return JSON.stringify(value.map((item) => ({ time: text(item?.time, 40), title: text(item?.title, 120), description: text(item?.description, 500) })));
+    return JSON.stringify(ensureScheduleIds(value));
   }
   if (key === "theme") {
     const result = jsonObject(value);
@@ -84,12 +216,67 @@ function guestField(key, value) {
   return text(value, GUEST_TEXT[key]);
 }
 
+function migrateModelSettings(settingsValue, schedule, modelConfig) {
+  const settings = jsonObject(settingsValue);
+  const models = jsonObject(settings.models);
+  const modelValues = jsonObject(models[modelConfig.modelId]);
+
+  for (const field of modelConfig.fields || []) {
+    if (field.storage !== "model") continue;
+    if (!Object.hasOwn(modelValues, field.key)) {
+      const legacyValue = field.legacyModelKeys?.find((key) => Object.hasOwn(settings, key));
+      if (legacyValue) modelValues[field.key] = settings[legacyValue];
+      else if (field.domKey && settings.custom_texts && Object.hasOwn(settings.custom_texts, field.domKey)) {
+        modelValues[field.key] = settings.custom_texts[field.domKey];
+      }
+    }
+  }
+
+  const elements = jsonObject(settings.elements);
+  const migratedElements = { ...elements };
+  schedule.forEach((row, index) => {
+    if (!row.id) return;
+    ["0", "1", "2"].forEach((suffix) => {
+      const oldKey = `programme.${index}.${suffix}`;
+      const newKey = `programme.${row.id}.${suffix}`;
+      if (Object.hasOwn(elements, oldKey) && !Object.hasOwn(migratedElements, newKey)) migratedElements[newKey] = elements[oldKey];
+      delete migratedElements[oldKey];
+    });
+  });
+  settings.elements = migratedElements;
+
+  const customTexts = jsonObject(settings.custom_texts);
+  const migratedCustomTexts = { ...customTexts };
+  schedule.forEach((row, index) => {
+    ["0", "1", "2"].forEach((suffix) => {
+      const oldKey = `programme.${index}.${suffix}`;
+      const newKey = `programme.${row.id}.${suffix}`;
+      if (Object.hasOwn(customTexts, oldKey) && !Object.hasOwn(migratedCustomTexts, newKey)) migratedCustomTexts[newKey] = customTexts[oldKey];
+      delete migratedCustomTexts[oldKey];
+    });
+  });
+  settings.custom_texts = migratedCustomTexts;
+
+  for (const photo of modelConfig.photos || []) {
+    if (photo.oldKey && settings.photos?.[photo.oldKey] && !settings.photos?.[photo.key]) {
+      settings.photos = { ...settings.photos, [photo.key]: settings.photos[photo.oldKey] };
+    }
+  }
+
+  models[modelConfig.modelId] = modelValues;
+  settings.models = models;
+  return settings;
+}
+
 function formatWedding(row) {
-  return row && {
+  if (!row) return row;
+  const schedule = ensureScheduleIds(jsonValue(row.schedule, []));
+  const modelConfig = modelConfigFor(row.selected_model_id);
+  return {
     ...row,
-    schedule: jsonValue(row.schedule, []),
+    schedule,
     theme: jsonObject(row.theme),
-    model_settings: jsonObject(row.model_settings),
+    model_settings: modelConfig ? migrateModelSettings(row.model_settings, schedule, modelConfig) : jsonObject(row.model_settings),
     physical_quantity: Number(row.physical_quantity),
     is_published: Boolean(row.is_published),
   };
@@ -130,7 +317,7 @@ export function registerWeddingRoutes(app, { db, sessionUser, publicRsvpLimiter 
   const owner = async (req, res, next) => {
     try {
       const [rows] = await db.execute(
-        `SELECT w.id, w.owner_id,
+        `SELECT w.id, w.owner_id, w.model_settings,
           COALESCE(w.selected_model_id,
             (SELECT po.model_id FROM package_orders po
              WHERE po.user_id=w.owner_id AND po.status='approved' AND po.access_expires_at > UTC_TIMESTAMP()
@@ -215,7 +402,8 @@ export function registerWeddingRoutes(app, { db, sessionUser, publicRsvpLimiter 
         const selectedModel = REGISTRATION_MODELS.find((item) => item.id === wedding.selected_model_id);
         if (selectedModel) wedding.template_id = selectedModel.templateId;
       }
-      res.json({ wedding });
+      const warnings = modelFieldWarnings(wedding, modelConfigFor(wedding.selected_model_id));
+      res.json({ wedding, warnings });
     } catch (error) { next(error); }
   });
 
@@ -229,10 +417,60 @@ export function registerWeddingRoutes(app, { db, sessionUser, publicRsvpLimiter 
       }
       const updates = [];
       const values = [];
+      const [existingRows] = await db.execute("SELECT * FROM weddings WHERE id=? LIMIT 1", [req.wedding.id]);
+      const existingWedding = existingRows[0] || {};
+      const modelConfig = modelConfigFor(req.wedding.selected_model_id);
+      const existingSettings = jsonObject(req.wedding.model_settings);
+      let nextSettings = existingSettings;
+
       for (const key of WEDDING_FIELDS) {
-        if (!Object.hasOwn(req.body || {}, key)) continue;
-        updates.push(`${key}=?`);
-        values.push(weddingField(key, req.body[key]));
+        if (key === "model_settings" || !Object.hasOwn(req.body || {}, key)) continue;
+        const modelField = modelConfig?.fields?.find((item) => item.key === key);
+        if (modelField?.storage === "model") continue;
+        const field = modelConfig?.fields?.find((item) => item.storage === "wedding" && item.key === key);
+        if (field) {
+          updates.push(`${key}=?`);
+          values.push(configuredWeddingField(field, req.body[key], existingWedding[key]));
+        } else {
+          updates.push(`${key}=?`);
+          values.push(weddingField(key, req.body[key]));
+        }
+      }
+
+      if (modelConfig) {
+        const settings = jsonObject(Object.hasOwn(req.body || {}, "model_settings") ? req.body.model_settings : nextSettings);
+        const models = jsonObject(settings.models);
+        const modelValues = jsonObject(models[modelConfig.modelId]);
+        const bodyModelValues = jsonObject(jsonObject(req.body?.model_settings).models?.[modelConfig.modelId]);
+
+        for (const field of modelConfig.fields || []) {
+          if (field.storage !== "model") continue;
+          if (!Object.hasOwn(req.body || {}, field.key) && !Object.hasOwn(bodyModelValues, field.key)) continue;
+          const incoming = String(Object.hasOwn(req.body || {}, field.key) ? req.body[field.key] : bodyModelValues[field.key] ?? "");
+          const existing = modelFieldValue(settings, modelConfig.modelId, field);
+          if (incoming.length > field.maxLength && incoming !== String(existing ?? "")) {
+            throw new Error(`Le champ ${field.label} dépasse ${field.maxLength} caractères.`);
+          }
+
+          modelValues[field.key] = incoming;
+          if (field.domKey) {
+            settings.custom_texts = jsonObject(settings.custom_texts);
+            settings.custom_texts[field.domKey] = incoming;
+          }
+          for (const legacyKey of field.legacyModelKeys || []) {
+            settings[legacyKey] = incoming;
+          }
+        }
+
+        models[modelConfig.modelId] = modelValues;
+        settings.models = models;
+        nextSettings = settings;
+        validateModelElementStyles(existingSettings, nextSettings, modelConfig);
+
+        if (Object.keys(modelValues).length || JSON.stringify(nextSettings) !== JSON.stringify(existingSettings)) {
+          updates.push("model_settings=?");
+          values.push(JSON.stringify(nextSettings));
+        }
       }
       if (!updates.length) return res.status(400).json({ error: "Aucun champ à enregistrer." });
       values.push(req.wedding.id, req.user.id);
@@ -244,7 +482,8 @@ export function registerWeddingRoutes(app, { db, sessionUser, publicRsvpLimiter 
         const selectedModel = REGISTRATION_MODELS.find((item) => item.id === wedding.selected_model_id);
         if (selectedModel) wedding.template_id = selectedModel.templateId;
       }
-      res.json({ wedding });
+      const warnings = modelFieldWarnings(wedding, modelConfigFor(wedding.selected_model_id));
+      res.json({ wedding, warnings });
     } catch (error) { next(error); }
   });
 

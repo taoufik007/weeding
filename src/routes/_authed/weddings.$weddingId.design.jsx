@@ -8,6 +8,7 @@ import TemplatePicker from "@/components/design/TemplatePicker";
 import SelectedModelPreview from "@/components/invitation/SelectedModelPreview";
 import ContextEditor from "@/components/design/ContextEditor";
 import ProgrammeEditor from "@/components/design/ProgrammeEditor";
+import ModelConfigEditor from "@/components/design/ModelConfigEditor";
 import { Switch } from "@/components/ui/switch";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -45,10 +46,28 @@ function DesignPage() {
   const [saving, setSaving] = useState(false);
   const [dirty, setDirty] = useState(false);
   const [selection, setSelection] = useState(null);
+  const [modelConfig, setModelConfig] = useState(null);
 
   useEffect(() => {
     if (wedding) setDraft(wedding);
   }, [wedding]);
+
+  useEffect(() => {
+    const modelId = draft?.selected_model_id;
+    if (!modelId) {
+      setModelConfig(null);
+      return;
+    }
+    let active = true;
+    fetch(`/modeles/${encodeURIComponent(modelId)}/config.json`)
+      .then((response) => response.ok ? response.json() : null)
+      .then((config) => {
+        if (!active) return;
+        setModelConfig(config);
+      })
+      .catch(() => active && setModelConfig(null));
+    return () => { active = false; };
+  }, [draft?.selected_model_id]);
 
   const parseFrenchDate = (value) => {
     const iso = String(value || "").match(/^(\d{4})-(\d{2})-(\d{2})$/);
@@ -68,9 +87,52 @@ function DesignPage() {
     setDraft((current) => ({ ...current, ...changes }));
   };
 
+  const setModelValue = (key, value) => {
+    setDirty(true);
+    setDraft((current) => {
+      const settings = current.model_settings || {};
+      const models = settings.models || {};
+      const modelId = current.selected_model_id;
+      const modelValues = models[modelId] || {};
+      return {
+        ...current,
+        model_settings: {
+          ...settings,
+          models: {
+            ...models,
+            [modelId]: { ...modelValues, [key]: value },
+          },
+        },
+      };
+    });
+  };
+
   const setSelectedText = (value) => {
     if (!selection) return;
     const key = selection.key;
+
+    if (modelConfig) {
+      const field = (modelConfig.fields || []).find((item) => item.domKey === key);
+      if (field?.storage === "wedding") {
+        if (field.key === "wedding_date") {
+          const weddingDate = parseFrenchDate(value);
+          if (weddingDate) patch({ wedding_date: weddingDate });
+        } else {
+          patch({ [field.key]: value });
+        }
+      } else if (field?.storage === "model") {
+        setModelValue(field.key, value);
+      }
+
+      const scheduleMatch = /^programme\.([^.]+)\.(time|title|description)$/.exec(key);
+      if (scheduleMatch) {
+        const schedule = (draft.schedule || []).map((row) => row.id === scheduleMatch[1] ? { ...row, [scheduleMatch[2]]: value } : row);
+        patch({ schedule });
+      }
+
+      setSelection((current) => current ? { ...current, text: value, value } : current);
+      return;
+    }
     if (key === "c.names" || key === "c.partnerOne" || key === "c.partnerTwo" || key === "c.n1" || key === "c.n2") {
       if (key === "c.names") {
         const parts = value.split(/\s*&\s*|\s+et\s+/i);
@@ -221,6 +283,20 @@ function DesignPage() {
             </div>
           </section>
 
+          {modelConfig ? (
+            <section>
+              <h3 className="font-heading text-[19px]">Contenu</h3>
+              <div className="mt-4">
+                <ModelConfigEditor
+                  modelId={draft.selected_model_id}
+                  draft={draft}
+                  onWeddingChange={(key, value) => patch({ [key]: value })}
+                  onModelChange={setModelValue}
+                />
+              </div>
+            </section>
+          ) : (
+          <>
           <section>
             <h3 className="font-heading text-[19px]">Programme</h3>
             <div className="mt-4">
@@ -261,6 +337,8 @@ function DesignPage() {
               })}
             </div>
           </section>
+          </>
+          )}
 
           <section>
             <h3 className="font-heading text-[19px]">Édition directe</h3>

@@ -63,7 +63,9 @@ html, body { margin: 0; height: 100%; overflow: hidden; background-color: #efe6d
       </div>
       <div style="position: absolute; left: 24px; right: 24px; top: 598px; display: flex; flex-direction: column; align-items: center; text-align: center">
         <div style="font-family: 'Cormorant Garamond', serif; font-weight: 500; text-transform: uppercase; letter-spacing: 0.32em; font-size: 12px; line-height: 16px; color: #7f8170; opacity: var(--heroO); transform: translateY(calc(var(--heroY) * 1px)); transition: opacity 1300ms ease 300ms, transform 1300ms ease 300ms"><span data-t="nousNousMarions"></span></div>
-        <h1 style="margin: 10px 0 0 0; font-family: 'Playfair Display', serif; font-style: italic; font-weight: 400; font-size: 40px; line-height: 48px; color: #5b6340; text-shadow: 0 0 18px rgba(255, 252, 244, 0.9); opacity: var(--heroO); transform: translateY(calc(var(--heroY) * 1px)); transition: opacity 1300ms ease 800ms, transform 1300ms ease 800ms"><span data-bind="c.names"></span></h1>
+        <p style="margin: 8px 24px 0 24px; max-width: 300px; font-family: 'Cormorant Garamond', serif; font-size: 16px; line-height: 22px; color: #7f8170; opacity: var(--heroO); text-align: center"><span data-t="welcome.message"></span></p>
+        <p style="margin: 6px 24px 0 24px; max-width: 300px; font-family: 'Cormorant Garamond', serif; font-size: 14px; line-height: 20px; color: #7f8170; opacity: var(--heroO); text-align: center"><span data-t="test.message"></span></p>
+        <h1 style="margin: 10px 0 0 0; font-family: 'Playfair Display', serif; font-style: italic; font-weight: 400; font-size: 40px; line-height: 48px; color: #5b6340; text-shadow: 0 0 18px rgba(255, 252, 244, 0.9); opacity: var(--heroO); transform: translateY(calc(var(--heroY) * 1px)); transition: opacity 1300ms ease 800ms, transform 1300ms ease 800ms"><span data-bind="c.partnerOne"></span> &amp; <span data-bind="c.partnerTwo"></span></h1>
         <div style="margin-top: 8px; font-family: 'Cormorant Garamond', serif; font-weight: 500; text-transform: uppercase; letter-spacing: 0.32em; font-size: 13px; line-height: 18px; color: #4f5538; opacity: var(--heroO); transform: translateY(calc(var(--heroY) * 1px)); transition: opacity 1300ms ease 1200ms, transform 1300ms ease 1200ms"><span data-bind="c.dateCaps"></span></div>
       </div>
       <div style="position: absolute; left: 0; right: 0; top: 774px; display: flex; flex-direction: column; align-items: center; gap: 4px; pointer-events: none; opacity: var(--heroO); transform: translateY(calc(var(--heroY) * 1px)); transition: opacity 1300ms ease 2300ms, transform 1300ms ease 2300ms">
@@ -208,8 +210,8 @@ html, body { margin: 0; height: 100%; overflow: hidden; background-color: #efe6d
 </div>
 </main>
 <script src="config.js"></script>
-<script src="bridge.js"></script>
-<script src="moteur.js"></script>
+<script src="../shared/model-bridge.js"></script>
+<script src="../shared/model-motor.js"></script>
 <script src="invitation.js"></script>
 <script src="demarrage.js"></script>
 </body>
