@@ -1,0 +1,40 @@
+{
+  "configVersion": 1,
+  "modelId": "classique",
+  "name": "Sarah-Yanis dentelle",
+  "dimensions": { "width": 390, "height": 844 },
+  "sections": { "hero": { "label": "Couverture", "optional": false }, "countdown": { "label": "Compte à rebours", "optional": false }, "venue": { "label": "Lieu", "optional": false }, "programme": { "label": "La journée", "optional": false, "dynamic": true }, "gift": { "label": "Cadeau", "optional": true }, "rsvp": { "label": "RSVP", "optional": false, "untouched": true } },
+  "fields": [
+    { "key": "partner_one", "domKey": "prenom1", "runtimeKey": "prenom1", "storage": "wedding", "type": "text", "label": "Prénom 1", "section": "hero", "maxLength": 80, "required": true, "default": "Sarah" },
+    { "key": "partner_two", "domKey": "prenom2", "runtimeKey": "prenom2", "storage": "wedding", "type": "text", "label": "Prénom 2", "section": "hero", "maxLength": 80, "required": true, "default": "Yanis" },
+    { "key": "wedding_date", "domKey": "dateCourte", "runtimeKey": "dateCourte", "storage": "wedding", "type": "date", "label": "Date", "section": "countdown", "maxLength": 10, "required": true, "default": "26.06.2027" },
+    { "key": "ceremony_time", "domKey": "dateLongue", "runtimeKey": "dateMariage", "storage": "wedding", "type": "text", "label": "Heure", "section": "countdown", "maxLength": 40, "required": false, "default": "15 h 30" },
+    { "key": "venue_name", "domKey": "lieu", "runtimeKey": "lieu", "storage": "wedding", "type": "text", "label": "Lieu", "section": "venue", "maxLength": 120, "required": true, "default": "Domaine de Kerlann" },
+    { "key": "venue_city", "domKey": "ville", "runtimeKey": "ville", "storage": "wedding", "type": "text", "label": "Ville", "section": "venue", "maxLength": 80, "required": true, "default": "Carnac · Morbihan" },
+    { "key": "venue_address", "domKey": "lieuSection.description", "runtimeKey": "lieuSection.description", "storage": "wedding", "type": "text", "label": "Adresse", "section": "venue", "maxLength": 255, "required": false, "default": "[Quelques mots sur le lieu.]" },
+    { "key": "intro", "domKey": "intro", "runtimeKey": "intro", "storage": "model", "type": "textarea", "label": "Introduction", "section": "hero", "maxLength": 500, "required": false, "default": "Sarah & Yanis ont le bonheur de vous convier à leur mariage." },
+    { "key": "gift_phrase", "domKey": "cadeau.phrase", "runtimeKey": "cadeau.phrase", "storage": "model", "type": "textarea", "label": "Texte du cadeau", "section": "gift", "maxLength": 500, "required": false, "default": "Votre présence est notre plus beau cadeau." },
+    { "key": "schedule", "domKey": "journee.etapes", "runtimeKey": "journee.etapes", "storage": "wedding", "type": "schedule", "label": "La journée", "section": "programme", "legacyDomPrefix": "journee.etapes", "maxItems": 40, "required": false,
+      "default": [
+        { "id": "dentelle-default-1", "time": "[heure]", "title": "Accueil", "description": "Arrivée des invités et premiers sourires." },
+        { "id": "dentelle-default-2", "time": "15 h 30", "title": "Cérémonie", "description": "Le moment de nous dire oui." }
+      ],
+      "rowFields": [
+        { "key": "time", "label": "Heure", "maxLength": 40, "required": false },
+        { "key": "title", "label": "Moment", "maxLength": 120, "required": false },
+        { "key": "description", "label": "Description", "maxLength": 500, "required": false }
+      ]
+    }
+  ],
+  "photos": [],
+  "allowedColors": [
+    { "id": "wine", "label": "Bordeaux", "value": "#3d0f1a" },
+    { "id": "blush", "label": "Rose", "value": "#fbf1f3" },
+    { "id": "cream", "label": "Ivoire", "value": "#fffaf5" }
+  ],
+  "allowedFonts": [
+    { "id": "playfair", "label": "Playfair Display", "family": "Playfair Display, Georgia, serif" },
+    { "id": "cormorant", "label": "Cormorant Garamond", "family": "Cormorant Garamond, Georgia, serif" }
+  ],
+  "calculated": ["countdown", "combinedNames", "formattedDate", "googleMapsUrl", "googleCalendarUrl"]
+}
