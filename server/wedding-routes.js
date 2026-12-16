@@ -40,6 +40,25 @@ const jsonValue = (value, fallback) => {
 };
 const slugPart = (value) => String(value || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "").slice(0, 100);
 
+function ensureListIds(list, maxItems = 40) {
+  if (!Array.isArray(list)) return [];
+  return list.slice(0, maxItems).map((item, index) => {
+    const row = { ...item };
+    if (typeof row.id !== "string" || !row.id) row.id = `list-${index}`;
+    return row;
+  });
+}
+
+function normalizeIban(value) {
+  return String(value ?? "").replace(/\s/g, "").toUpperCase();
+}
+
+function isValidIban(value) {
+  const iban = normalizeIban(value);
+  if (iban.length > 34) return false;
+  return /^[A-Z]{2}[0-9]{2}[A-Z0-9]{11,30}$/.test(iban);
+}
+
 function ensureScheduleIds(schedule) {
   if (!Array.isArray(schedule)) return [];
   return schedule.slice(0, 40).map((item, index) => {
@@ -83,7 +102,7 @@ function modelFieldValue(settings, modelId, field) {
   if (field.domKey && stored.settings.custom_texts && Object.hasOwn(stored.settings.custom_texts, field.domKey)) {
     return stored.settings.custom_texts[field.domKey];
   }
-  return "";
+  return Object.hasOwn(field, "default") ? field.default : "";
 }
 
 function validateModelElementStyles(existingSettings, nextSettings, modelConfig) {
@@ -116,6 +135,14 @@ function modelFieldWarnings(wedding, modelConfig) {
   const settings = jsonObject(wedding.model_settings);
   const warnings = [];
   for (const field of modelConfig.fields || []) {
+    if (field.type === "list" && field.storage === "model") {
+      const migration = modelConfig.migration?.[field.key];
+      if (migration?.warnIfLooksLikeProgramme && Array.isArray(wedding.schedule) && wedding.schedule.length >= 2) {
+        const looksLikeProgramme = wedding.schedule.slice(0, 4).filter((row) => /^([01]?\d|2[0-3])([h:][0-5]?\d?|h?\d{0,2})?/i.test(String(row.time || ""))).length >= 2;
+        if (looksLikeProgramme) warnings.push({ key: `migration.${field.key}`, message: "wedding.schedule ressemble à un programme. Il n'a pas été vidé ni transformé en menu.", migration: true });
+      }
+    }
+
     if (field.type === "schedule") {
       for (const row of wedding.schedule || []) {
         for (const rowField of field.rowFields || []) {
@@ -136,12 +163,50 @@ function modelFieldWarnings(wedding, modelConfig) {
       continue;
     }
     if (field.storage !== "model") continue;
-    const value = modelFieldValue(settings, modelConfig.modelId, field);
+    let value = modelFieldValue(settings, modelConfig.modelId, field);
+    if ((value === undefined || value === null || value === "") && Object.hasOwn(field, "default")) value = field.default;
+    if (field.type === "iban" && typeof value === "string" && value) {
+      const iban = normalizeIban(value);
+      if (iban.length > 34 || !isValidIban(iban)) {
+        warnings.push({ key: field.key, message: "L'IBAN ancien est invalide ou dépasse 34 caractères sans les espaces. Il n'a pas été tronqué.", maxLength: 34 });
+      }
+      continue;
+    }
     if (typeof value === "string" && value.length > field.maxLength) {
       warnings.push({ key: field.key, message: `Le texte ${field.label} contient plus de ${field.maxLength} caractères. Il n'a pas été tronqué.`, maxLength: field.maxLength });
     }
   }
   return warnings;
+}
+
+function validateConfiguredModelField(field, incoming, existingValue) {
+  if (field.type === "list") {
+    if (!Array.isArray(incoming)) throw new Error(`Le champ ${field.label} doit être une liste.`);
+    if (incoming.length > (field.maxItems || 40)) throw new Error(`Le champ ${field.label} dépasse ${field.maxItems || 40} lignes.`);
+    const ids = new Set();
+    for (const row of incoming) {
+      if (typeof row.id !== "string" || !row.id) throw new Error(`Chaque ligne de ${field.label} doit avoir un identifiant permanent.`);
+      if (ids.has(row.id)) throw new Error(`Les identifiants de ${field.label} doivent être uniques.`);
+      ids.add(row.id);
+      for (const rowField of field.rowFields || []) {
+        const rowValue = String(row[rowField.key] ?? "");
+        if (rowValue.length > rowField.maxLength) throw new Error(`Le champ ${rowField.label} de ${field.label} dépasse ${rowField.maxLength} caractères.`);
+      }
+    }
+    return ensureListIds(incoming, field.maxItems || 40);
+  }
+  if (field.type === "iban") {
+    const iban = normalizeIban(incoming);
+    if (iban && !isValidIban(iban)) {
+      if (iban !== normalizeIban(existingValue)) throw new Error("IBAN invalide.");
+    }
+    return iban;
+  }
+  const textValue = String(incoming ?? "");
+  if (textValue.length > field.maxLength && textValue !== String(existingValue ?? "")) {
+    throw new Error(`Le champ ${field.label} dépasse ${field.maxLength} caractères.`);
+  }
+  return textValue;
 }
 
 function configuredWeddingField(field, value, existingValue) {
@@ -222,6 +287,49 @@ function migrateModelSettings(settingsValue, schedule, modelConfig) {
   const modelValues = jsonObject(models[modelConfig.modelId]);
 
   for (const field of modelConfig.fields || []) {
+    if (field.type === "list" && field.storage === "model") {
+      const migration = modelConfig.migration?.[field.key];
+      if (migration) {
+        const sourceRows = migration.source === "schedule"
+          ? schedule.slice(0, migration.maxItems || field.maxItems || 40)
+          : [];
+        const existingList = modelValues[field.key];
+
+        if (!Array.isArray(existingList) || existingList.length === 0) {
+          const targetFields = migration.targetFields || (field.rowFields || []).map((rowField) => rowField.key);
+          const sourceFields = migration.sourceFields || targetFields;
+          modelValues[field.key] = sourceRows.map((row, index) => {
+            const migratedRow = { id: `legacy-${migration.legacyPrefix || field.domKey}-${index}` };
+            targetFields.forEach((targetKey, targetIndex) => {
+              const sourceKey = sourceFields[targetIndex];
+              let value = row[sourceKey] || "";
+              const legacyKey = `${migration.legacyPrefix || field.domKey}.${index}.${targetIndex}`;
+              if (settings.custom_texts && Object.hasOwn(settings.custom_texts, legacyKey)) value = settings.custom_texts[legacyKey];
+              migratedRow[targetKey] = value;
+            });
+            return migratedRow;
+          });
+        }
+
+        const listRows = ensureListIds(modelValues[field.key], migration.maxItems || field.maxItems || 40);
+        modelValues[field.key] = listRows;
+        const customTexts = jsonObject(settings.custom_texts);
+        const elements = jsonObject(settings.elements);
+
+        listRows.forEach((row, index) => {
+          (migration.targetFields || (field.rowFields || []).map((rowField) => rowField.key)).forEach((targetKey, targetIndex) => {
+            const legacyKey = `${migration.legacyPrefix || field.domKey}.${index}.${targetIndex}`;
+            const stableKey = `${migration.legacyPrefix || field.domKey}.${row.id}.${targetIndex}`;
+            if (Object.hasOwn(customTexts, legacyKey) && !Object.hasOwn(customTexts, stableKey)) customTexts[stableKey] = customTexts[legacyKey];
+            if (Object.hasOwn(elements, legacyKey) && !Object.hasOwn(elements, stableKey)) elements[stableKey] = elements[legacyKey];
+          });
+        });
+        settings.custom_texts = customTexts;
+        settings.elements = elements;
+      }
+      continue;
+    }
+
     if (field.storage !== "model") continue;
     if (!Object.hasOwn(modelValues, field.key)) {
       const legacyValue = field.legacyModelKeys?.find((key) => Object.hasOwn(settings, key));
@@ -270,8 +378,12 @@ function migrateModelSettings(settingsValue, schedule, modelConfig) {
 
 function formatWedding(row) {
   if (!row) return row;
-  const schedule = ensureScheduleIds(jsonValue(row.schedule, []));
+  let schedule = ensureScheduleIds(jsonValue(row.schedule, []));
   const modelConfig = modelConfigFor(row.selected_model_id);
+  if (!schedule.length && modelConfig) {
+    const scheduleField = (modelConfig.fields || []).find((field) => field.type === "schedule");
+    if (Array.isArray(scheduleField?.default)) schedule = ensureScheduleIds(scheduleField.default);
+  }
   return {
     ...row,
     schedule,
@@ -446,10 +558,16 @@ export function registerWeddingRoutes(app, { db, sessionUser, publicRsvpLimiter 
         for (const field of modelConfig.fields || []) {
           if (field.storage !== "model") continue;
           if (!Object.hasOwn(req.body || {}, field.key) && !Object.hasOwn(bodyModelValues, field.key)) continue;
-          const incoming = String(Object.hasOwn(req.body || {}, field.key) ? req.body[field.key] : bodyModelValues[field.key] ?? "");
+          const rawIncoming = Object.hasOwn(req.body || {}, field.key) ? req.body[field.key] : bodyModelValues[field.key];
           const existing = modelFieldValue(settings, modelConfig.modelId, field);
-          if (incoming.length > field.maxLength && incoming !== String(existing ?? "")) {
-            throw new Error(`Le champ ${field.label} dépasse ${field.maxLength} caractères.`);
+          const incoming = ["list", "iban"].includes(field.type)
+            ? validateConfiguredModelField(field, rawIncoming, existing)
+            : rawIncoming;
+          if (!["list", "iban"].includes(field.type)) {
+            const incomingText = String(incoming ?? "");
+            if (incomingText.length > field.maxLength && incomingText !== String(existing ?? "")) {
+              throw new Error(`Le champ ${field.label} dépasse ${field.maxLength} caractères.`);
+            }
           }
 
           modelValues[field.key] = incoming;

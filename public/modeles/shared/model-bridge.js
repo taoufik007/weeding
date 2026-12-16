@@ -28,7 +28,7 @@
     if (field.domKey && settings.custom_texts && Object.prototype.hasOwnProperty.call(settings.custom_texts, field.domKey)) {
       return settings.custom_texts[field.domKey];
     }
-    return undefined;
+    return Object.prototype.hasOwnProperty.call(field, 'default') ? field.default : undefined;
   }
 
   function setupEditable(configData, wedding) {
@@ -42,11 +42,31 @@
       if (!rawKey) return;
 
       var key = rawKey;
+      var listField = (configData.fields || []).find(function (field) {
+        if (field.type !== 'list') return false;
+        var prefix = field.legacyDomPrefix || field.domKey;
+        return new RegExp('^' + prefix.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\.(\\d+)\\.').test(rawKey);
+      });
+      if (listField) {
+        var listPrefix = listField.legacyDomPrefix || listField.domKey;
+        var listMatch = new RegExp('^' + listPrefix.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\.(\\d+)\\.(\\d+)$').exec(rawKey);
+        var modelValues = jsonObject(jsonObject(settings.models)[configData.modelId]);
+        var listRows = Array.isArray(modelValues[listField.key]) ? modelValues[listField.key] : [];
+        if (listMatch) {
+          var listIndex = Number(listMatch[1]);
+          var column = Number(listMatch[2]);
+          var listRow = listRows[listIndex];
+          if (listRow?.id) key = listPrefix + '.' + listRow.id + '.' + column;
+        }
+      }
       var photo = (configData.photos || []).find(function (item) {
         return 'photo:' + item.oldKey === rawKey || 'photo:' + item.key === rawKey;
       });
       if (photo) key = 'photo:' + photo.key;
 
+      var field = (configData.fields || []).find(function (item) { return item.domKey === key || item.domKey === rawKey; });
+      if (field?.direction) element.setAttribute('dir', field.direction);
+      if (field?.language) element.setAttribute('lang', field.language);
       var style = elements[key] || elements[rawKey] || {};
       element.dataset.inviteKey = key;
       element.style.cursor = 'pointer';
@@ -81,6 +101,76 @@
     });
   }
 
+  function setNested(root, path, value) {
+    var parts = String(path || '').split('.').filter(Boolean);
+    if (!parts.length) return;
+    var target = root;
+    for (var i = 0; i < parts.length - 1; i++) {
+      target[parts[i]] = jsonObject(target[parts[i]]);
+      target = target[parts[i]];
+    }
+    target[parts[parts.length - 1]] = value;
+  }
+
+  function applyConfiguredList(wedding, field, listValue, customTexts) {
+    if (!Array.isArray(listValue)) return;
+    var prefix = field.legacyDomPrefix || field.domKey;
+    var rowFields = field.rowFields || [];
+    var runtimeList = listValue.map(function (row) {
+      return rowFields.map(function (rowField) { return row[rowField.key] || ''; });
+    });
+    setNested(window.INVITATION || (window.INVITATION = {}), field.runtimeKey || field.domKey, runtimeList);
+
+    Array.prototype.forEach.call(document.querySelectorAll('[data-t]'), function (element) {
+      var key = element.getAttribute('data-t') || '';
+      var match = new RegExp('^' + prefix.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\.(\\d+)\\.(\\d+)$').exec(key);
+      if (!match) return;
+      var index = Number(match[1]);
+      var column = Number(match[2]);
+      var row = listValue[index];
+      if (!row) { element.textContent = ''; return; }
+      var rowField = rowFields[column];
+      if (!rowField) return;
+      var stableKey = prefix + '.' + row.id + '.' + column;
+      if (Object.prototype.hasOwnProperty.call(customTexts, stableKey)) {
+        element.textContent = customTexts[stableKey];
+      }
+      if (Object.prototype.hasOwnProperty.call(customTexts, key)) {
+        element.textContent = customTexts[key];
+      }
+      element.setAttribute('data-t', stableKey);
+      element.dataset.inviteKey = stableKey;
+      element.textContent = row[rowField.key] || '';
+    });
+  }
+
+  function applyConfiguredSchedule(wedding, field, customTexts) {
+    var rows = Array.isArray(wedding.schedule) && wedding.schedule.length
+      ? wedding.schedule
+      : (Array.isArray(field.default) ? field.default : []);
+    setNested(window.INVITATION || (window.INVITATION = {}), field.runtimeKey || field.domKey, rows.map(function (row) {
+      var mapped = field.rowFields || [];
+      return mapped.map(function (rowField) { return row[rowField.key] || ''; });
+    }));
+
+    var prefix = field.legacyDomPrefix || field.domKey;
+    Array.prototype.forEach.call(document.querySelectorAll('[data-t]'), function (element) {
+      var rawKey = element.getAttribute('data-t') || '';
+      var match = new RegExp('^' + prefix.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\.(\\d+)\\.(\\d+)$').exec(rawKey);
+      if (!match) return;
+      var index = Number(match[1]), column = Number(match[2]);
+      var row = rows[index];
+      if (!row) return;
+      var rowField = (field.rowFields || [])[column];
+      if (!rowField) return;
+      var stableKey = prefix + '.' + row.id + '.' + column;
+      element.setAttribute('data-t', stableKey);
+      element.dataset.inviteKey = stableKey;
+      var custom = customTexts[stableKey] !== undefined ? customTexts[stableKey] : customTexts[rawKey];
+      element.textContent = custom !== undefined ? custom : (row[rowField.key] || '');
+    });
+  }
+
   function applyWedding(wedding) {
     if (!config || !wedding) return;
     var settings = jsonObject(wedding.model_settings);
@@ -89,15 +179,23 @@
     (config.fields || []).forEach(function (field) {
       var value;
       if (field.storage === 'wedding') {
-        if (field.type === 'date' && field.key === 'wedding_date') value = formatDate(wedding.wedding_date);
-        else value = wedding[field.key];
+        if (field.type === 'schedule') {
+          applyConfiguredSchedule(wedding, field, customTexts);
+        } else {
+          if (field.type === 'date' && field.key === 'wedding_date') value = formatDate(wedding.wedding_date);
+          else value = wedding[field.key];
+          if ((value === undefined || value === null || value === '') && Object.prototype.hasOwnProperty.call(field, 'default')) value = field.default;
+        }
       } else {
         value = getStoredModelValue(wedding, field);
       }
 
-      if (value !== undefined && field.domKey) {
-        if (field.domKey === 'c.partnerOne') window.inviteModelValues = window.inviteModelValues || {};
+      if (field.type === 'list') {
+        var listValue = Array.isArray(value) ? value : [];
+        applyConfiguredList(wedding, field, listValue, customTexts);
+      } else if (value !== undefined && field.domKey) {
         customTexts[field.domKey] = String(value);
+        if (field.runtimeKey) setNested(window.INVITATION || (window.INVITATION = {}), field.runtimeKey, value);
       }
     });
 

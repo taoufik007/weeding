@@ -1,0 +1,70 @@
+{
+  "configVersion": 1,
+  "modelId": "invitation-sceau-arche",
+  "name": "Sceau d'arche",
+  "dimensions": { "width": 390, "height": 844 },
+  "sections": {
+    "hero": { "label": "Couverture", "optional": false },
+    "families": { "label": "Familles", "optional": false },
+    "countdown": { "label": "Compte a rebours", "optional": false },
+    "programme": { "label": "Programme", "optional": false, "dynamic": true },
+    "venue": { "label": "Lieu", "optional": false },
+    "dress": { "label": "Tenue", "optional": false },
+    "photo": { "label": "Photos", "optional": true },
+    "footer": { "label": "Fin", "optional": false },
+    "rsvp": { "label": "RSVP", "optional": false, "untouched": true }
+  },
+  "fields": [
+    { "key": "partner_one", "domKey": "c.partnerOne", "runtimeKey": "couple.n1", "storage": "wedding", "type": "text", "label": "Prenom 1", "section": "hero", "maxLength": 80, "required": true, "default": "" },
+    { "key": "partner_two", "domKey": "c.partnerTwo", "runtimeKey": "couple.n2", "storage": "wedding", "type": "text", "label": "Prenom 2", "section": "hero", "maxLength": 80, "required": true, "default": "" },
+    { "key": "wedding_date", "domKey": "c.dateCaps", "runtimeKey": "couple.date", "storage": "wedding", "type": "date", "label": "Date", "section": "countdown", "maxLength": 10, "required": true, "default": "" },
+    { "key": "ceremony_time", "domKey": "c.hours", "runtimeKey": "couple.time", "storage": "wedding", "type": "text", "label": "Heure", "section": "countdown", "maxLength": 40, "required": false, "default": "[heure]" },
+    { "key": "venue_name", "domKey": "c.venue", "runtimeKey": "couple.venue", "storage": "wedding", "type": "text", "label": "Lieu", "section": "venue", "maxLength": 120, "required": true, "default": "[Nom de la salle]" },
+    { "key": "venue_city", "domKey": "c.cityLine", "runtimeKey": "couple.city", "storage": "wedding", "type": "text", "label": "Ville", "section": "venue", "maxLength": 80, "required": true, "default": "[Ville]" },
+    { "key": "venue_address", "domKey": "c.address", "runtimeKey": "couple.address", "storage": "wedding", "type": "text", "label": "Adresse pour Maps", "section": "venue", "maxLength": 255, "required": false, "default": "[Adresse]" },
+    { "key": "dress_code", "domKey": "infos.tenue", "runtimeKey": "infos.tenue", "storage": "wedding", "type": "text", "label": "Dress code", "section": "dress", "maxLength": 180, "required": false, "default": "[Tenue souhaitee]" },
+    { "key": "practical_notes", "domKey": "infos.bonASavoir", "runtimeKey": "infos.bonASavoir", "storage": "model", "type": "textarea", "label": "Informations pratiques", "section": "dress", "maxLength": 500, "required": false, "default": "[Parking, hebergements, navette...]" },
+    { "key": "bismillah", "domKey": "bismillah", "runtimeKey": "bismillah", "storage": "model", "type": "textarea", "label": "Bismillah", "section": "hero", "direction": "rtl", "language": "ar", "maxLength": 500, "required": false, "default": "بسم الله الرحمن الرحيم" },
+    { "key": "marriage_intro", "domKey": "leMariageDe", "runtimeKey": "leMariageDe", "storage": "model", "type": "text", "label": "Introduction", "section": "hero", "maxLength": 180, "required": false, "default": "Le mariage de" },
+    { "key": "verse_arabic", "domKey": "verset.arabe", "runtimeKey": "verset.arabe", "storage": "model", "type": "textarea", "label": "Verset arabe", "section": "families", "direction": "rtl", "language": "ar", "maxLength": 500, "required": false, "default": "وَمِنْ آيَاتِهِ أَنْ خَلَقَ لَكُم مِّنْ أَنفُسِكُمْ أَزْوَاجًا لِّتَسْكُنُوا إِلَيْهَا وَجَعَلَ بَيْنَكُم مَّوَدَّةً وَرَحْمَةً" },
+    { "key": "verse_translation", "domKey": "verset.traduction", "runtimeKey": "verset.traduction", "storage": "model", "type": "textarea", "label": "Traduction", "section": "families", "maxLength": 500, "required": false, "default": "« Parmi Ses signes, Il vous a donné des épouses issues de vous-mêmes, afin que vous trouviez auprès d’elles la sérénité, et Il a placé entre vous amour et miséricorde. »" },
+    { "key": "verse_reference", "domKey": "verset.reference", "runtimeKey": "verset.reference", "storage": "model", "type": "text", "label": "Référence", "section": "families", "maxLength": 180, "required": false, "default": "Sourate Ar-Rûm · 30:21" },
+    { "key": "bride_family", "domKey": "familles.mariee", "runtimeKey": "familles.mariee", "storage": "model", "type": "text", "label": "Famille de la mariée", "section": "families", "maxLength": 180, "required": false, "default": "[Famille de la mariée]" },
+    { "key": "groom_family", "domKey": "familles.marie", "runtimeKey": "familles.marie", "storage": "model", "type": "text", "label": "Famille du marié", "section": "families", "maxLength": 180, "required": false, "default": "[Famille du marié]" },
+    { "key": "opening_hint", "domKey": "ouverture.defiler", "runtimeKey": "ouverture.defiler", "storage": "model", "type": "text", "label": "Texte pour défiler", "section": "hero", "maxLength": 180, "required": false, "default": "Faites défiler pour découvrir" },
+    { "key": "opening_button", "domKey": "ouverture.toucher", "runtimeKey": "ouverture.toucher", "storage": "model", "type": "text", "label": "Texte d'ouverture", "section": "hero", "maxLength": 180, "required": false, "default": "Touchez le sceau" },
+    { "key": "closing_message", "domKey": "fin.amour", "runtimeKey": "fin.amour", "storage": "model", "type": "text", "label": "Formule de clôture", "section": "footer", "maxLength": 500, "required": false, "default": "Avec tout notre amour," },
+    {
+      "key": "schedule", "domKey": "programme", "runtimeKey": "programme.etapes", "storage": "wedding", "type": "schedule", "label": "Programme", "section": "programme", "legacyDomPrefix": "programme.etapes", "maxItems": 40, "required": false,
+      "default": [
+        { "id": "sceau-default-1", "time": "[heure]", "title": "Accueil des invités", "description": "The a la menthe et douceurs." },
+        { "id": "sceau-default-2", "time": "[heure]", "title": "Entree des maries", "description": "Le cortege tant attendu." },
+        { "id": "sceau-default-3", "time": "[heure]", "title": "Dîner", "description": "Un dîner entre éclats de rire et souvenirs." },
+        { "id": "sceau-default-4", "time": "[heure]", "title": "Pièce montée & danses", "description": "Place à la fête, jusque tard dans la nuit." }
+      ],
+      "rowFields": [
+        { "key": "time", "label": "Heure", "maxLength": 40, "required": false },
+        { "key": "title", "label": "Moment", "maxLength": 120, "required": false },
+        { "key": "description", "label": "Description", "maxLength": 500, "required": false }
+      ]
+    }
+  ],
+  "photos": [
+    { "key": "venue_photo", "domKey": "photo:venue_photo", "label": "Photo du lieu", "section": "venue", "required": false },
+    { "key": "couple_photo", "domKey": "photo:couple_photo", "label": "Photo des maries", "section": "photo", "required": false }
+  ],
+  "allowedColors": [
+    { "id": "wine", "label": "Bordeaux", "value": "#6d1f2b" },
+    { "id": "brown", "label": "Brun", "value": "#3d2b27" },
+    { "id": "taupe", "label": "Taupe", "value": "#77665f" },
+    { "id": "gold", "label": "Or", "value": "#b8956a" },
+    { "id": "cream", "label": "Crème", "value": "#fdfaf3" }
+  ],
+  "allowedFonts": [
+    { "id": "cormorant", "label": "Cormorant Garamond", "family": "Cormorant Garamond, Georgia, serif" },
+    { "id": "great-vibes", "label": "Great Vibes", "family": "Great Vibes, cursive" },
+    { "id": "amiri", "label": "Amiri", "family": "Amiri, Georgia, serif" },
+    { "id": "jost", "label": "Jost", "family": "Jost, sans-serif" }
+  ],
+  "calculated": ["countdown", "combinedNames", "formattedDate", "googleMapsUrl", "wazeUrl", "googleCalendarUrl"]
+}

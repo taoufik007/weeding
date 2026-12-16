@@ -20,7 +20,7 @@ export default function ModelConfigEditor({ modelId, draft, onWeddingChange, onM
   if (!config) return null;
 
   const sections = config.sections || {};
-  const fields = (config.fields || []).filter((field) => field.type !== "schedule");
+  const fields = (config.fields || []).filter((field) => !["schedule", "list"].includes(field.type));
 
   const updateField = (field, value) => {
     if (field.storage === "wedding") {
@@ -31,6 +31,7 @@ export default function ModelConfigEditor({ modelId, draft, onWeddingChange, onM
   };
 
   const scheduleField = (config.fields || []).find((field) => field.type === "schedule");
+  const listFields = (config.fields || []).filter((field) => field.type === "list");
   const schedule = Array.isArray(draft.schedule) ? draft.schedule : [];
 
   const updateSchedule = (index, key, value) => {
@@ -60,7 +61,7 @@ export default function ModelConfigEditor({ modelId, draft, onWeddingChange, onM
     if (field.domKey && legacy.custom_texts && Object.prototype.hasOwnProperty.call(legacy.custom_texts, field.domKey)) {
       return legacy.custom_texts[field.domKey] || "";
     }
-    return "";
+    return Object.prototype.hasOwnProperty.call(field, "default") ? field.default : "";
   };
 
   const orderedSections = Object.entries(sections);
@@ -72,6 +73,7 @@ export default function ModelConfigEditor({ modelId, draft, onWeddingChange, onM
         if (sectionKey === "programme" && scheduleField) {
           sectionFields.push(scheduleField);
         }
+        listFields.filter((field) => field.section === sectionKey).forEach((field) => sectionFields.push(field));
         if (sectionFields.length === 0) return null;
 
         return (
@@ -79,6 +81,79 @@ export default function ModelConfigEditor({ modelId, draft, onWeddingChange, onM
             <h4 className="label-caps">{section.label}</h4>
             <div className="mt-3 space-y-4">
               {sectionFields.map((field) => {
+                if (field.type === "list") {
+                  const list = (() => {
+                    const models = draft.model_settings?.models || {};
+                    const modelValues = models[modelId] || {};
+                    return Array.isArray(modelValues[field.key]) ? modelValues[field.key] : [];
+                  })();
+                  const updateList = (index, key, value) => {
+                    onModelChange(field.key, list.map((row, rowIndex) => rowIndex === index ? { ...row, [key]: value } : row));
+                  };
+                  const removeListRow = (index) => {
+                    onModelChange(field.key, list.filter((_, rowIndex) => rowIndex !== index));
+                  };
+                  const addListRow = () => {
+                    if (list.length >= (field.maxItems || 40)) return;
+                    const id = typeof crypto !== "undefined" && crypto.randomUUID ? crypto.randomUUID() : `row-${Date.now()}`;
+                    const emptyRow = { id };
+                    (field.rowFields || []).forEach((rowField) => { emptyRow[rowField.key] = ""; });
+                    onModelChange(field.key, [...list, emptyRow]);
+                  };
+
+                  return (
+                    <div key={field.key} className="space-y-3">
+                      {list.map((row, index) => (
+                        <div key={row.id || `${field.key}-${index}`} className="rounded-sm border border-border p-3">
+                          <div className="flex items-start gap-2">
+                            <div className="min-w-0 flex-1 space-y-2">
+                              {(field.rowFields || []).map((rowField, rowFieldIndex) => (
+                                <div key={rowField.key} className="space-y-1">
+                                  <Label htmlFor={`${field.key}-${row.id || index}-${rowField.key}`}>{rowField.label}</Label>
+                                  {rowFieldIndex === 2 ? (
+                                    <Textarea
+                                      id={`${field.key}-${row.id || index}-${rowField.key}`}
+                                      className="min-h-16"
+                                      value={row[rowField.key] || ""}
+                                      maxLength={rowField.maxLength}
+                                      onChange={(event) => updateList(index, rowField.key, event.target.value)}
+                                    />
+                                  ) : (
+                                    <Input
+                                      id={`${field.key}-${row.id || index}-${rowField.key}`}
+                                      value={row[rowField.key] || ""}
+                                      maxLength={rowField.maxLength}
+                                      onChange={(event) => updateList(index, rowField.key, event.target.value)}
+                                    />
+                                  )}
+                                </div>
+                              ))}
+                            </div>
+                            <button
+                              type="button"
+                              onClick={() => removeListRow(index)}
+                              className="mt-6 shrink-0 text-muted-foreground hover:text-destructive"
+                              aria-label="Supprimer cette ligne"
+                            >
+                              <X className="h-3.5 w-3.5" />
+                            </button>
+                          </div>
+                        </div>
+                      ))}
+                      {list.length === 0 && <p className="text-[12px] text-muted-foreground">Aucune ligne.</p>}
+                      {list.length < (field.maxItems || 40) && (
+                        <button
+                          type="button"
+                          onClick={addListRow}
+                          className="inline-flex h-9 items-center gap-1.5 rounded-sm border border-border px-3 text-[11.5px] uppercase tracking-[0.1em] text-muted-foreground"
+                        >
+                          <Plus className="h-3.5 w-3.5" /> Ajouter une ligne
+                        </button>
+                      )}
+                    </div>
+                  );
+                }
+
                 if (field.type === "schedule") {
                   return (
                     <div key={field.key} className="space-y-3">
@@ -143,9 +218,12 @@ export default function ModelConfigEditor({ modelId, draft, onWeddingChange, onM
 
                 const value = getFieldValue(field);
                 const tooLong = typeof value === "string" && value.length > field.maxLength;
+                const invalidIban = field.type === "iban"
+                  && value
+                  && (!/^[A-Z]{2}[0-9]{2}[A-Z0-9]{11,30}$/.test(String(value).replace(/\s/g, "")) || String(value).replace(/\s/g, "").length > 34);
 
                 return (
-                  <div key={field.key} className="space-y-1.5">
+                  <div key={field.key} className="space-y-1.5" dir={field.direction || undefined} lang={field.language || undefined}>
                     <Label htmlFor={`config-${field.key}`}>{field.label}{field.required ? " *" : ""}</Label>
                     {field.type === "textarea" ? (
                       <Textarea
@@ -153,6 +231,14 @@ export default function ModelConfigEditor({ modelId, draft, onWeddingChange, onM
                         value={value}
                         maxLength={field.maxLength}
                         onChange={(event) => updateField(field, event.target.value)}
+                      />
+                    ) : field.type === "iban" ? (
+                      <Input
+                        id={`config-${field.key}`}
+                        value={value}
+                        maxLength={field.maxLength}
+                        onChange={(event) => updateField(field, event.target.value.replace(/\s/g, "").toUpperCase())}
+                        placeholder="FR761234..."
                       />
                     ) : (
                       <Input
@@ -162,6 +248,9 @@ export default function ModelConfigEditor({ modelId, draft, onWeddingChange, onM
                         maxLength={field.maxLength}
                         onChange={(event) => updateField(field, event.target.value)}
                       />
+                    )}
+                    {invalidIban && (
+                      <p className="text-[11px] text-amber-700">Ancien IBAN invalide. Il reste conservé jusqu'à sa correction.</p>
                     )}
                     {tooLong && (
                       <p className="text-[11px] text-amber-700">

@@ -124,6 +124,22 @@ function DesignPage() {
         setModelValue(field.key, value);
       }
 
+      for (const listField of (modelConfig.fields || []).filter((item) => item.type === "list")) {
+        const escapedPrefix = String(listField.domKey).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+        const listMatch = new RegExp(`^${escapedPrefix}[.]([^.]+)[.]([^.]+)$`).exec(key);
+        if (listMatch) {
+          const list = (() => {
+            const models = draft.model_settings?.models || {};
+            return Array.isArray(models[draft.selected_model_id]?.[listField.key]) ? models[draft.selected_model_id][listField.key] : [];
+          })();
+          const rowField = (listField.rowFields || []).find((item, index) => item.key === listMatch[2] || String(index) === listMatch[2]);
+          if (rowField) {
+            const nextList = list.map((row) => row.id === listMatch[1] ? { ...row, [rowField.key]: value } : row);
+            setModelValue(listField.key, nextList);
+          }
+        }
+      }
+
       const scheduleMatch = /^programme\.([^.]+)\.(time|title|description)$/.exec(key);
       if (scheduleMatch) {
         const schedule = (draft.schedule || []).map((row) => row.id === scheduleMatch[1] ? { ...row, [scheduleMatch[2]]: value } : row);

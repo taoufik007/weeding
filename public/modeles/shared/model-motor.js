@@ -7,6 +7,15 @@
     this.props = { music: C.musique !== false, volume: C.volume == null ? 0.4 : C.volume, editPhoto: false };
     this.state = {};
   };
+  window.DCLogic.prototype.opt = function (name, fallback) {
+    if (C[name] !== undefined && C[name] !== null) return C[name];
+    if (C.cadeau && C.cadeau[name] !== undefined) return C.cadeau[name];
+    if (C.transport && C.transport[name] !== undefined) return C.transport[name];
+    if (C.dressCode && C.dressCode[name] !== undefined) return C.dressCode[name];
+    if (this.props[name] !== undefined && this.props[name] !== null) return this.props[name];
+    return fallback;
+  };
+
   window.DCLogic.prototype.setState = function (value) {
     Object.assign(this.state, value);
     if (!pending) { pending = true; Promise.resolve().then(render); }

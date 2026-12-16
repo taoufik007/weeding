@@ -1,0 +1,76 @@
+{
+  "configVersion": 1,
+  "modelId": "invitation-rideau-velours",
+  "name": "Rideau de velours",
+  "dimensions": { "width": 390, "height": 844 },
+  "sections": {
+    "hero": { "label": "Couverture", "optional": false },
+    "reveal": { "label": "Révélation", "optional": false },
+    "countdown": { "label": "Compte à rebours", "optional": false },
+    "menu": { "label": "Menu", "optional": false, "dynamic": true },
+    "dress": { "label": "Dress code", "optional": false },
+    "gift": { "label": "Cadeaux", "optional": true },
+    "transport": { "label": "Transport", "optional": true },
+    "photo": { "label": "Photo", "optional": true },
+    "rsvp": { "label": "RSVP", "optional": false, "untouched": true }
+  },
+  "fields": [
+    { "key": "partner_one", "domKey": "c.partnerOne", "runtimeKey": "couple.n1", "storage": "wedding", "type": "text", "label": "Prénom du premier conjoint", "section": "hero", "maxLength": 80, "required": true },
+    { "key": "partner_two", "domKey": "c.partnerTwo", "runtimeKey": "couple.n2", "storage": "wedding", "type": "text", "label": "Prénom du second conjoint", "section": "hero", "maxLength": 80, "required": true },
+    { "key": "wedding_date", "domKey": "c.dateCaps", "runtimeKey": "couple.dateLong", "storage": "wedding", "type": "date", "label": "Date du mariage", "section": "reveal", "maxLength": 10, "required": true },
+    { "key": "ceremony_time", "domKey": "c.hours", "runtimeKey": "couple.hours", "storage": "wedding", "type": "text", "label": "Heure de la cérémonie", "section": "countdown", "maxLength": 40, "required": false },
+    { "key": "venue_name", "domKey": "c.venue", "runtimeKey": "couple.venue", "storage": "wedding", "type": "text", "label": "Nom du lieu", "section": "countdown", "maxLength": 120, "required": true },
+    { "key": "venue_city", "domKey": "c.cityLine", "runtimeKey": "couple.city", "storage": "wedding", "type": "text", "label": "Ville", "section": "countdown", "maxLength": 80, "required": true },
+    { "key": "venue_address", "domKey": "c.address", "runtimeKey": "couple.address", "storage": "wedding", "type": "text", "label": "Adresse pour Google Maps", "section": "countdown", "maxLength": 255, "required": false },
+    { "key": "dress_code", "domKey": "dressCode.tenue", "runtimeKey": "dressCode.tenue", "storage": "wedding", "type": "text", "label": "Dress code", "section": "dress", "maxLength": 180, "required": false },
+    { "key": "dress_code_note", "domKey": "dressCode.consigne", "runtimeKey": "dressCode.consigne", "storage": "wedding", "type": "textarea", "label": "Précision du dress code", "section": "dress", "maxLength": 500, "required": false },
+    {
+      "key": "menu",
+      "domKey": "menu",
+      "runtimeKey": "menu",
+      "storage": "model",
+      "type": "list",
+      "label": "Menu",
+      "section": "menu",
+      "maxItems": 4,
+      "required": false,
+      "legacyDomPrefix": "menu",
+      "rowFields": [
+        { "key": "category", "label": "Catégorie", "maxLength": 40, "required": false },
+        { "key": "dish", "label": "Plat", "maxLength": 120, "required": false },
+        { "key": "detail", "label": "Détail", "maxLength": 500, "required": false }
+      ]
+    },
+    { "key": "menu_vins", "domKey": "vins", "runtimeKey": "vins", "storage": "model", "type": "textarea", "label": "Vins", "section": "menu", "maxLength": 500, "required": false, "legacyModelKeys": ["vins"] },
+    { "key": "gift_holder", "domKey": "holder", "runtimeKey": "cadeau.titulaire", "storage": "model", "type": "text", "label": "Titulaire du virement", "section": "gift", "maxLength": 120, "required": false, "legacyModelKeys": ["gift_holder", "holder"] },
+    { "key": "gift_iban", "domKey": "iban", "runtimeKey": "cadeau.iban", "storage": "model", "type": "iban", "label": "IBAN", "section": "gift", "maxLength": 34, "required": false, "normalization": "uppercase_without_spaces", "legacyModelKeys": ["gift_iban", "iban"] },
+    { "key": "transport_depart", "domKey": "transport.depart", "runtimeKey": "transport.depart", "storage": "model", "type": "text", "label": "Lieu de départ", "section": "transport", "maxLength": 180, "required": false, "legacyModelKeys": ["transport_depart", "transport"] },
+    { "key": "transport_depart_time", "domKey": "transport.heureDepart", "runtimeKey": "transport.heureDepart", "storage": "model", "type": "text", "label": "Heure de départ", "section": "transport", "maxLength": 40, "required": false, "legacyModelKeys": ["transport_depart_time"] },
+    { "key": "transport_return_time", "domKey": "transport.heureRetour", "runtimeKey": "transport.heureRetour", "storage": "model", "type": "text", "label": "Heure de retour", "section": "transport", "maxLength": 40, "required": false, "legacyModelKeys": ["transport_return_time"] }
+  ],
+  "photos": [
+    { "key": "couple_photo", "oldKey": "photo-maries.jpg", "domKey": "photo:couple_photo", "label": "Photo des mariés", "section": "photo", "required": false }
+  ],
+  "migration": {
+    "menu": {
+      "source": "schedule",
+      "sourceFields": ["time", "title", "description"],
+      "targetFields": ["category", "dish", "detail"],
+      "legacyPrefix": "menu",
+      "maxItems": 4,
+      "warnIfLooksLikeProgramme": true
+    }
+  },
+  "allowedColors": [
+    { "id": "wine", "label": "Bordeaux", "value": "#5e1218" },
+    { "id": "wineLight", "label": "Bordeaux clair", "value": "#7a1c22" },
+    { "id": "mauve", "label": "Mauve", "value": "#a88a86" },
+    { "id": "cream", "label": "Crème", "value": "#fffdfa" },
+    { "id": "pink", "label": "Rose poudré", "value": "#f3e8e5" }
+  ],
+  "allowedFonts": [
+    { "id": "playfair", "label": "Playfair Display", "family": "Playfair Display, Georgia, serif" },
+    { "id": "noto", "label": "Noto Serif", "family": "Noto Serif, Georgia, serif" }
+  ],
+  "calculated": ["countdown", "combinedNames", "formattedDate", "googleMapsUrl", "googleCalendarUrl"]
+}
