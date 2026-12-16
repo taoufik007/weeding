@@ -24,17 +24,17 @@
       <div class="cover-text">
         <p class="t-small reveal" style="--d:0ms">Avec la bénédiction de leurs familles</p>
         <h1 class="names">
-          <span class="name" style="--d:400ms">Sarah</span>
+          <span class="name" data-bind="c.partnerOne" style="--d:400ms">Sarah</span>
           <span class="amp reveal" style="--d:1500ms">&amp;</span>
-          <span class="name" style="--d:1800ms">Yanis</span>
+          <span class="name" data-bind="c.partnerTwo" style="--d:1800ms">Yanis</span>
         </h1>
         <div class="date-row">
           <span class="gold-line" aria-hidden="true"></span>
-          <span class="date reveal" style="--d:2900ms">26.06.2027</span>
+          <span class="date reveal" data-bind="c.dateCaps" style="--d:2900ms">26.06.2027</span>
           <span class="gold-line" aria-hidden="true"></span>
         </div>
         <p class="t-caps reveal" style="--d:3200ms">Samedi · 15 h 30</p>
-        <p class="venue reveal" style="--d:3600ms">Domaine de Kerlann</p>
+        <p class="venue reveal" data-bind="c.venue" style="--d:3600ms">Domaine de Kerlann</p>
         <p class="t-caps wide reveal" style="--d:3900ms">Carnac · Morbihan</p>
         <span class="divider" aria-hidden="true"></span>
         <p class="t-note reveal" style="--d:4400ms">Merci de confirmer votre présence avant le <span class="rsvp-date"></span></p>
@@ -146,7 +146,7 @@
   </button>
 </main>
 <script src="config.js"></script>
-<script src="bridge.js"></script>
+<script src="../shared/model-bridge.js"></script>
 <script src="script.js"></script>
 <script src="apercu.js"></script>
 </body>
