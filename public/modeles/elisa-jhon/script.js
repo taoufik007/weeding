@@ -37,12 +37,20 @@
 
   // Déroulé de la journée
   var prog = $('programme');
-  ((C.programme && C.programme.etapes) || []).forEach(function (e) {
-    var row = document.createElement('div'); row.className = 'prog-row';
-    var t = document.createElement('span'); t.className = 'caps prog-time'; t.textContent = e[0];
-    var n = document.createElement('span'); n.className = 'prog-name'; n.textContent = e[1];
-    row.appendChild(t); row.appendChild(n); prog.appendChild(row);
-  });
+  function renderProgramme() {
+    var box = $('programme');
+    if (!box) return;
+    box.innerHTML = '';
+    ((C.programme && C.programme.etapes) || []).forEach(function (e) {
+      var row = document.createElement('div'); row.className = 'prog-row';
+      var t = document.createElement('span'); t.className = 'caps prog-time'; t.textContent = e[0];
+      var n = document.createElement('span'); n.className = 'prog-name'; n.textContent = e[1];
+      row.appendChild(t); row.appendChild(n); box.appendChild(row);
+    });
+  }
+
+  renderProgramme();
+  document.addEventListener('unique-invite-preview-update', renderProgramme);
 
   // ── Mise à l'échelle de la scène 390 × 844 ──
   function fit() { stage.style.setProperty('--k', Math.min(window.innerWidth / 390, window.innerHeight / 844)); }

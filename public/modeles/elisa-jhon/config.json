@@ -1,0 +1,51 @@
+{
+  "configVersion": 1,
+  "modelId": "elisa-jhon",
+  "name": "Édition luxe",
+  "dimensions": { "width": 390, "height": 844 },
+  "sections": {
+    "hero": { "label": "Couverture", "optional": false },
+    "countdown": { "label": "Compte à rebours", "optional": false },
+    "details": { "label": "Lieu", "optional": false },
+    "programme": { "label": "Programme", "optional": false, "dynamic": true },
+    "rsvp": { "label": "RSVP", "optional": false, "untouched": true }
+  },
+  "fields": [
+    { "key": "partner_one", "domKey": "prenoms", "runtimeKey": "prenoms", "storage": "wedding", "type": "text", "label": "Prénom 1", "section": "hero", "maxLength": 80, "required": true, "default": "" },
+    { "key": "partner_two", "domKey": "prenoms", "runtimeKey": "prenoms", "storage": "wedding", "type": "text", "label": "Prénom 2", "section": "hero", "maxLength": 80, "required": true, "default": "" },
+    { "key": "invitation_title", "domKey": "accroche", "runtimeKey": "accroche", "storage": "wedding", "type": "text", "label": "Phrase d'invitation", "section": "hero", "maxLength": 180, "required": false, "default": "Nous nous marions" },
+    { "key": "wedding_date", "domKey": "dateAffichee", "runtimeKey": "dateAffichee", "storage": "wedding", "type": "date", "label": "Date", "section": "countdown", "maxLength": 10, "required": true, "default": "18 septembre 2027" },
+    { "key": "ceremony_time", "domKey": "details.horaires", "runtimeKey": "details.horaires", "storage": "wedding", "type": "text", "label": "Heure", "section": "countdown", "maxLength": 40, "required": false, "default": "De 17 h 00 à 2 h 00" },
+    { "key": "venue_name", "domKey": "details.lieu", "runtimeKey": "details.lieu", "storage": "wedding", "type": "text", "label": "Lieu", "section": "details", "maxLength": 120, "required": true, "default": "VILLA MONTALCINO" },
+    { "key": "venue_city", "domKey": "details.lieu", "runtimeKey": "details.lieu", "storage": "wedding", "type": "text", "label": "Ville", "section": "details", "maxLength": 80, "required": false, "default": "" },
+    { "key": "venue_address", "domKey": "details.rechercheCarte", "runtimeKey": "details.rechercheCarte", "storage": "wedding", "type": "text", "label": "Adresse", "section": "details", "maxLength": 255, "required": false, "default": "Villa Montalcino" },
+    { "key": "dress_code", "domKey": "details.sousTitre", "runtimeKey": "details.sousTitre", "storage": "wedding", "type": "text", "label": "Dress code", "section": "details", "maxLength": 180, "required": false, "default": "Tout ce qu'il faut savoir" },
+    { "key": "schedule", "domKey": "programme.etapes", "runtimeKey": "programme.etapes", "storage": "wedding", "type": "schedule", "label": "Programme", "section": "programme", "legacyDomPrefix": "programme.etapes", "maxItems": 40, "required": false,
+      "default": [
+        { "id": "elisa-default-1", "time": "17 h 00", "title": "Accueil des invités", "description": "" },
+        { "id": "elisa-default-2", "time": "[heure]", "title": "Cérémonie", "description": "" },
+        { "id": "elisa-default-3", "time": "[heure]", "title": "Cocktail", "description": "" },
+        { "id": "elisa-default-4", "time": "[heure]", "title": "Dîner", "description": "" },
+        { "id": "elisa-default-5", "time": "[heure]", "title": "Première danse", "description": "" },
+        { "id": "elisa-default-6", "time": "2 h 00", "title": "Fin de la soirée", "description": "" }
+      ],
+      "rowFields": [
+        { "key": "time", "label": "Heure", "maxLength": 40, "required": false },
+        { "key": "title", "label": "Moment", "maxLength": 120, "required": false },
+        { "key": "description", "label": "Description", "maxLength": 500, "required": false }
+      ]
+    }
+  ],
+  "photos": [],
+  "allowedColors": [
+    { "id": "ink", "label": "Encre", "value": "#4d4a3f" },
+    { "id": "olive", "label": "Vert olive", "value": "#6f7756" },
+    { "id": "cream", "label": "Crème", "value": "#fffdf7" },
+    { "id": "gold", "label": "Or", "value": "#c09b6a" }
+  ],
+  "allowedFonts": [
+    { "id": "cormorant", "label": "Cormorant Garamond", "family": "Cormorant Garamond, Georgia, serif" },
+    { "id": "great-vibes", "label": "Great Vibes", "family": "Great Vibes, cursive" }
+  ],
+  "calculated": ["countdown", "combinedNames", "formattedDate", "googleMapsUrl", "googleCalendarUrl"]
+}
