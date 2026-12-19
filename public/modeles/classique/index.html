@@ -1,252 +1,181 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="fr">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Camille &amp; Adrien</title>
+<title>Invitation de mariage</title>
+<script>
+(function () {
+  if (new URLSearchParams(location.search).get('slug')) document.documentElement.classList.add('waiting-for-wedding');
+})();
+</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;1,400&family=Pinyon+Script&family=Jost:wght@300;400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Monsieur+La+Doulaise&family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=Inter:wght@400;500&display=swap">
+<link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="../shared/rsvp.css">
 <style>
-:root{
-  --ivoire:#f6f1e7; --papier:#fbf8f1; --sauge:#8a9a7b; --sauge-fonce:#5f7052;
-  --encre:#2f3a2a; --or:#b8975a; --cire:#6d7c5e; --front:#97a788; --flap:#a3b294; --fond2:#ebe4d3; --petal:#8a9a7b;
-}
-*{box-sizing:border-box;margin:0;padding:0}
-html,body{height:100%}
-body{background:var(--ivoire);color:var(--encre);font-family:'Jost',sans-serif;font-weight:300;overflow:hidden;-webkit-font-smoothing:antialiased}
-body.ready{overflow-y:auto;overflow-x:hidden}
-.script{font-family:'Pinyon Script',cursive;font-weight:400}
-.serif{font-family:'Cormorant Garamond',serif}
-
-/* ---------- INTRO ---------- */
-#intro{position:fixed;inset:0;z-index:20;background:radial-gradient(ellipse at 50% 40%,#fbf8f1 0%,var(--fond2) 100%);
-  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:34px;transition:opacity 1s ease,visibility 1s}
-#intro.gone{opacity:0;visibility:hidden}
-.env{position:relative;width:300px;height:205px;perspective:900px;transition:transform 1.2s ease}
-.env .back{position:absolute;inset:0;background:var(--sauge);border-radius:4px;box-shadow:0 24px 50px -22px rgba(47,58,42,.55)}
-.env .letter{position:absolute;left:14px;right:14px;top:10px;height:175px;background:var(--papier);border-radius:3px;
-  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;
-  transition:transform 1.1s cubic-bezier(.5,0,.2,1) .7s;z-index:2}
-.env .letter small{font-size:9px;letter-spacing:.3em;text-transform:uppercase;color:var(--sauge-fonce)}
-.env .letter b{font-family:'Pinyon Script',cursive;font-weight:400;font-size:30px;color:var(--encre)}
-.env .front{position:absolute;inset:0;z-index:3;background:var(--front);border-radius:4px;
-  clip-path:polygon(0 0,50% 58%,100% 0,100% 100%,0 100%)}
-.env .front::after{content:"";position:absolute;inset:0;background:linear-gradient(160deg,rgba(255,255,255,.18),rgba(0,0,0,.08))}
-.env .flap{position:absolute;left:0;top:0;width:100%;height:60%;z-index:4;transform-origin:top center;
-  background:var(--flap);clip-path:polygon(0 0,100% 0,50% 100%);backface-visibility:visible;
-  transition:transform .9s cubic-bezier(.6,0,.3,1),z-index 0s .45s}
-.env.open .flap{transform:rotateX(180deg);z-index:1}
-.env.open .letter{transform:translateY(-92px)}
-.seal{position:absolute;left:50%;top:60%;width:58px;height:58px;margin:-29px 0 0 -29px;z-index:6;border:0;cursor:pointer;
-  border-radius:50%;background:radial-gradient(circle at 35% 30%,var(--front),var(--cire) 70%);color:#eef0e6;
-  font-family:'Cormorant Garamond',serif;font-size:19px;letter-spacing:.04em;
-  box-shadow:0 6px 14px -4px rgba(0,0,0,.45),inset 0 0 0 3px rgba(255,255,255,.12),inset 0 0 0 5px rgba(0,0,0,.08);
-  animation:pulse 2.2s ease-in-out infinite;transition:opacity .4s}
-.env.open .seal{opacity:0;animation:none;pointer-events:none}
-@keyframes pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.07)}}
-.hint{font-size:11px;letter-spacing:.28em;text-transform:uppercase;color:var(--sauge-fonce);transition:opacity .4s}
-.hint.off{opacity:0}
-
-/* ---------- PETALES ---------- */
-.petals{position:fixed;inset:0;pointer-events:none;z-index:5;overflow:hidden}
-.petal{position:absolute;top:-30px;width:11px;height:15px;border-radius:70% 0 70% 0;background:var(--petal);opacity:.5;
-  animation:fall linear infinite}
-@keyframes fall{to{transform:translate3d(var(--dx),110vh,0) rotate(540deg)}}
-
-/* ---------- INVITATION ---------- */
-section{padding:64px 30px;text-align:center;position:relative}
-.reveal{opacity:0;transform:translateY(26px);transition:opacity 1s ease,transform 1s ease}
-.reveal.in{opacity:1;transform:none}
-.d1{transition-delay:.15s}.d2{transition-delay:.3s}.d3{transition-delay:.45s}
-.label{font-size:10px;letter-spacing:.34em;text-transform:uppercase;color:var(--sauge-fonce)}
-.hero{min-height:100vh;min-height:100svh;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:14px;
-  background:linear-gradient(180deg,var(--papier),var(--ivoire))}
-.hero .names{font-size:58px;line-height:1.05;color:var(--encre)}
-.hero .and{font-size:34px;color:var(--or);display:block;margin:-2px 0}
-.hero .date{font-family:'Cormorant Garamond',serif;font-size:22px;font-style:italic;margin-top:6px}
-.leaf{width:64px;height:1px;background:var(--or);margin:8px auto;position:relative}
-.leaf::after{content:"";position:absolute;left:50%;top:-4px;width:8px;height:8px;margin-left:-4px;background:var(--or);transform:rotate(45deg)}
-.scroll{position:absolute;bottom:26px;left:50%;transform:translateX(-50%);font-size:9px;letter-spacing:.3em;text-transform:uppercase;color:var(--sauge-fonce)}
-.scroll i{display:block;width:1px;height:28px;margin:8px auto 0;background:var(--sauge-fonce);animation:drip 1.8s ease-in-out infinite;transform-origin:top}
-@keyframes drip{0%{transform:scaleY(0)}60%{transform:scaleY(1)}100%{transform:scaleY(1);opacity:0}}
-.msg .serif{font-size:23px;line-height:1.6;font-style:italic;margin-top:18px}
-.count{display:flex;justify-content:center;gap:16px;margin-top:26px}
-.count div{width:64px}
-.count b{display:block;font-family:'Cormorant Garamond',serif;font-weight:400;font-size:36px}
-.count span{font-size:9px;letter-spacing:.25em;text-transform:uppercase;color:var(--sauge-fonce)}
-.card{background:var(--papier);border:1px solid rgba(138,154,123,.45);padding:34px 22px;margin-top:22px;position:relative}
-.card::before{content:"";position:absolute;inset:6px;border:1px solid rgba(184,151,90,.35);pointer-events:none}
-.card h3{font-family:'Cormorant Garamond',serif;font-weight:500;font-size:26px;margin:10px 0 4px}
-.card p{font-size:14px;line-height:1.7}
-.sage{background:var(--sauge);color:#f4f1e8}
-.sage .label{color:#e3e8d8}
-.timeline{margin-top:26px;text-align:left;border-left:1px solid rgba(255,255,255,.45);margin-left:34px;padding-left:24px}
-.timeline li{list-style:none;position:relative;padding-bottom:26px}
-.timeline li::before{content:"";position:absolute;left:-29px;top:6px;width:9px;height:9px;border-radius:50%;background:var(--ivoire)}
-.timeline b{font-family:'Cormorant Garamond',serif;font-weight:500;font-size:22px;display:block}
-.timeline span{font-size:13px;opacity:.9}
-.btn{display:inline-block;margin-top:26px;border:1px solid var(--encre);background:transparent;color:var(--encre);padding:15px 30px;
-  font:400 11px 'Jost',sans-serif;letter-spacing:.24em;text-transform:uppercase;cursor:pointer;position:relative;overflow:hidden;transition:color .4s}
-.btn::before{content:"";position:absolute;inset:0;background:var(--encre);transform:translateY(100%);transition:transform .4s;z-index:-1}
-.btn:hover{color:var(--papier)}.btn:hover::before{transform:none}
-.btn{z-index:0}
-#merci{display:none;margin-top:26px;font-family:'Cormorant Garamond',serif;font-style:italic;font-size:22px}
-footer{padding:50px 30px 70px;text-align:center}
-footer .script{font-size:36px}
-@media (prefers-reduced-motion:reduce){*{animation:none!important;transition-duration:.01s!important}}
+html.waiting-for-wedding #stage { visibility: hidden !important; }
+html.waiting-for-wedding #stage.ready-for-wedding { visibility: visible !important; }
 </style>
-
-<script>
-(function(){
-  var Q=new URLSearchParams(location.search);
-  var T={
-    sauge:{ivoire:'#f6f1e7',papier:'#fbf8f1',sauge:'#8a9a7b','sauge-fonce':'#5f7052',encre:'#2f3a2a',or:'#b8975a',cire:'#6d7c5e',front:'#97a788',flap:'#a3b294',fond2:'#ebe4d3',petal:'#8a9a7b'},
-    ivoire:{ivoire:'#f7f2e8',papier:'#fffdf8',sauge:'#9c7a3c','sauge-fonce':'#7a5f2b',encre:'#2b2417',or:'#b8975a',cire:'#8a6a2f',front:'#c9a864',flap:'#d6b878',fond2:'#eadfc6',petal:'#b8975a'},
-    bordeaux:{ivoire:'#f6eeea',papier:'#fcf8f5',sauge:'#7b2a35','sauge-fonce':'#6b2230',encre:'#2a1418',or:'#c0a064',cire:'#7b2a35',front:'#8f3a46',flap:'#a14a56',fond2:'#e6d6d0',petal:'#9a3a47'},
-    sapin:{ivoire:'#f4f1e8',papier:'#fbf9f2',sauge:'#2f5a45','sauge-fonce':'#264a39',encre:'#14261d',or:'#c9a24b',cire:'#8f2f2f',front:'#3f6b55',flap:'#4c7a63',fond2:'#dfe4d6',petal:'#8f2f2f'},
-    rose:{ivoire:'#f9efec',papier:'#fff9f6',sauge:'#b9777e','sauge-fonce':'#9c5f66',encre:'#3a2427',or:'#b8975a',cire:'#b97b82',front:'#d3a0a4',flap:'#dcb0b3',fond2:'#efdcd8',petal:'#d9a2a7'},
-    nuit:{ivoire:'#eef0f4',papier:'#f8f9fb',sauge:'#1f2f4d','sauge-fonce':'#2b3f66',encre:'#101a2e',or:'#c8a96a',cire:'#1f2f4d',front:'#2d4268',flap:'#3a5180',fond2:'#d8dce6',petal:'#c8a96a'},
-    terracotta:{ivoire:'#f7efe6',papier:'#fcf8f2',sauge:'#b5654a','sauge-fonce':'#8f4a35',encre:'#2d1c15',or:'#b8975a',cire:'#a2523a',front:'#c47a60',flap:'#cf8c74',fond2:'#ead9cb',petal:'#c47a60'},
-    noir:{ivoire:'#efece6',papier:'#f8f6f1',sauge:'#1d1d1d','sauge-fonce':'#3a3a3a',encre:'#111111',or:'#c9a24b',cire:'#1d1d1d',front:'#2f2f2f',flap:'#3d3d3d',fond2:'#d9d5cc',petal:'#c9a24b'}
-  };
-  var P={a:Q.get('a')||'Camille',b:Q.get('b')||'Adrien',d:Q.get('d')||'2027-06-12',v:Q.get('v')||'Domaine des Tilleuls',c:Q.get('c')||'Provence',t:Q.get('theme')||'sauge'};
-  window.P=P;
-  var th=T[P.t]||T.sauge,r=document.documentElement.style;
-  Object.keys(th).forEach(function(k){r.setProperty('--'+k,th[k])});
-  function set(sel,txt){document.querySelectorAll(sel).forEach(function(e){e.textContent=txt})}
-  document.addEventListener('DOMContentLoaded',function(){
-    var dt=new Date(P.d+'T12:00:00'),fmt=function(x){return x.toLocaleDateString('fr-FR',{day:'numeric',month:'long',year:'numeric'})};
-    var rs=new Date(dt.getTime()-42*864e5);
-    set('[data-names]',P.a+' & '+P.b);set('[data-a]',P.a);set('[data-b]',P.b);
-    set('[data-ini]',P.a.charAt(0)+'&'+P.b.charAt(0));
-    set('[data-date]',fmt(dt));set('[data-city]',P.c);set('[data-venue]',P.v);set('[data-rsvp]',fmt(rs));
-    document.title=P.a+' & '+P.b;
-  });
-})();
-</script>
 </head>
 <body>
+<!-- Tous les textes viennent de config.js : les modifier là-bas. -->
+<main id="stage" aria-label="Invitation de mariage">
+  <div id="scroller" class="scroller">
 
-<div id="intro">
-  <div class="env" id="env">
-    <div class="back"></div>
-    <div class="letter"><small>Vous êtes invités</small><b data-names>Camille &amp; Adrien</b></div>
-    <div class="front"></div>
-    <div class="flap"></div>
-    <button class="seal" id="seal" aria-label="Ouvrir le faire-part"><span data-ini>C&amp;A</span></button>
+    <!-- Couverture en dentelle -->
+    <section class="cover">
+      <img class="cover-img" src="images/couverture.jpg" alt="">
+      <div class="cover-text">
+        <p class="serif muted fade" style="font-size:20px;line-height:24px;--d:200ms"><span data-t="benediction.0"></span><br><span data-t="benediction.1"></span></p>
+        <h1 class="cover-names">
+          <span class="script reveal-name" style="--d:600ms" data-t="prenom1"></span>
+          <span class="serif muted fade amp" style="--d:1500ms">&amp;</span>
+          <span class="script reveal-name" style="--d:1700ms" data-t="prenom2"></span>
+        </h1>
+        <p class="serif muted fade" style="margin-top:22px;font-size:24px;line-height:28px;letter-spacing:.04em;--d:2800ms" data-t="dateCourte"></p>
+        <div class="fade" style="margin-top:26px;--d:3100ms"><svg aria-hidden="true" width="120" height="16" viewBox="0 0 120 16" fill="none" stroke="#8a5a64" stroke-width="1"><path d="M0 8h46M74 8h46"/><path d="M60 2l5 6-5 6-5-6z" fill="#f7f5f4"/><circle cx="50" cy="8" r="1.6" fill="#8a5a64"/><circle cx="70" cy="8" r="1.6" fill="#8a5a64"/></svg></div>
+        <p class="serif fade" style="margin-top:24px;font-size:28px;line-height:32px;--d:3400ms" data-t="lieu"></p>
+        <p class="caps muted fade" style="margin-top:8px;font-size:12px;line-height:16px;--d:3600ms" data-t="ville"></p>
+      </div>
+    </section>
+
+    <!-- Introduction -->
+    <section data-sec class="intro">
+      <div class="script rv" style="font-size:54px;line-height:60px"><span data-t="initiale1"></span> &amp; <span data-t="initiale2"></span></div>
+      <p class="sans muted rv" style="font-size:15px;line-height:25px;--d:200ms" data-t="intro"></p>
+    </section>
+
+    <!-- Compte à rebours -->
+    <img class="lace" src="images/dentelle.jpg" alt="" style="transform:scaleY(-1)">
+    <section data-sec class="countdown-sec">
+      <img class="block" src="images/rubans.jpg" alt="">
+      <div class="cd-box rv">
+        <h2 class="serif" style="font-size:38px;line-height:44px;color:#fbf1f3" data-t="compteARebours.titre"></h2>
+        <div id="countdown" role="timer" class="cd-grid">
+          <div><div class="cd-v" id="cd-d"></div><div class="cd-l" id="cd-dl"></div></div>
+          <div><div class="cd-v" id="cd-h"></div><div class="cd-l" data-t="compteARebours.heures"></div></div>
+          <div><div class="cd-v" id="cd-m"></div><div class="cd-l" data-t="compteARebours.minutes"></div></div>
+          <div><div class="cd-v" id="cd-s"></div><div class="cd-l" data-t="compteARebours.secondes"></div></div>
+        </div>
+        <p id="cd-done" class="serif" style="font-size:26px;color:#fbf1f3" hidden data-t="compteARebours.jourJ"></p>
+      </div>
+    </section>
+    <img class="lace" src="images/dentelle.jpg" alt="" style="margin-top:-2px">
+
+    <!-- Le lieu -->
+    <section data-sec class="lieu">
+      <h2 class="serif rv" style="font-size:52px;line-height:58px" data-t="lieuSection.titre"></h2>
+      <div class="script rv" style="font-size:46px;line-height:56px;--d:150ms" data-t="lieu"></div>
+      <div class="caps muted rv" style="font-size:14px;line-height:18px;--d:250ms" data-t="ville"></div>
+      <p class="sans muted rv" style="margin-top:14px;font-size:14px;line-height:23px;--d:350ms" data-t="lieuSection.description"></p>
+      <img class="rv" src="images/medaillon.jpg" alt="" style="margin-top:14px;width:250px;height:auto;display:block;--d:450ms">
+      <div class="rv lieu-links" style="--d:550ms">
+        <a id="map-link" class="pill caps" target="_blank" rel="noopener"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-6.1-7-11a7 7 0 0 1 14 0c0 4.9-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg><span data-t="lieuSection.boutonItineraire"></span></a>
+        <a id="cal-link" class="pill caps" target="_blank" rel="noopener"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/></svg><span data-t="lieuSection.boutonAgenda"></span></a>
+      </div>
+    </section>
+
+    <!-- La journée -->
+    <section data-sec class="day">
+      <h2 class="serif rv" style="font-size:52px;line-height:58px" data-t="journee.titre"></h2>
+      <p class="sans muted rv" style="margin:12px 0 18px;font-size:14px;line-height:22px;--d:100ms"><span data-t="journee.sousTitre.0"></span><br><span data-t="journee.sousTitre.1"></span></p>
+      <div class="timeline"><div class="tl-line" aria-hidden="true"></div><div id="timeline"></div></div>
+    </section>
+
+    <!-- Le cadeau -->
+    <section data-sec class="gift">
+      <h2 class="serif rv" style="margin:0 0 14px;font-size:50px;line-height:56px" data-t="cadeau.titre"></h2>
+      <div style="position:relative;width:390px">
+        <img class="block" src="images/cadeau.jpg" alt="">
+        <div class="gift-text rv" style="--d:200ms">
+          <p class="serif" style="font-size:34px;line-height:38px" data-t="cadeau.phrase"></p>
+          <p class="sans muted" style="font-size:14px;line-height:22px" data-t="cadeau.texte"></p>
+          <p class="sans" style="font-size:13px;line-height:18px;letter-spacing:.04em" data-t="cadeau.iban"></p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Réponse -->
+    <section data-sec class="rsvp">
+      <div class="rv rsvp-head">
+        <h2 class="serif" style="font-size:58px;line-height:62px;color:#fbf1f3" data-t="rsvp.titre"></h2>
+        <p class="sans" style="font-size:14px;line-height:22px;color:rgba(251,241,243,.82)" data-rsvp-deadline><span data-t="rsvp.deadlineText">Merci de nous répondre avant le</span> <span data-bind="c.rsvpBy"></span></p>
+      </div>
+      <form id="form" class="form" novalidate>
+        <fieldset class="field">
+          <legend class="lbl" data-t="rsvp.question"></legend>
+          <label class="radio"><input type="radio" name="att" value="oui"><span data-t="rsvp.oui"></span></label>
+          <label class="radio"><input type="radio" name="att" value="non"><span data-t="rsvp.non"></span></label>
+        </fieldset>
+        <div class="field"><label for="f-name" class="lbl" data-t="rsvp.nom"></label><input id="f-name" class="lfield" type="text" autocomplete="name" data-ph="rsvp.nomExemple" required></div>
+        <div id="yes-part" class="form">
+          <div class="field"><label for="f-tel" class="lbl">Numéro de téléphone</label><div class="unique-rsvp-input-wrap"><select id="f-phone-code" name="phone_code" class="unique-rsvp-phone-code" aria-label="Indicatif téléphonique"><option value="+212">+212</option><option value="+33">+33</option><option value="+1">+1</option><option value="+34">+34</option><option value="+32">+32</option></select><input id="f-tel" name="phone" class="lfield" type="tel" autocomplete="tel" required></div></div>
+          <div class="field"><label for="f-email" class="lbl">Adresse mail</label><input id="f-email" name="email" class="lfield" type="email" autocomplete="email" required></div>
+          <div class="field unique-rsvp-location-row"><div class="field"><label for="f-postal" class="lbl">Code postal</label><input id="f-postal" name="postal_code" class="lfield" type="text" autocomplete="postal-code" required></div><div class="field"><label for="f-city" class="lbl">Ville</label><input id="f-city" name="city" class="lfield" type="text" autocomplete="address-level2" required></div></div>
+          <div class="field"><label for="f-country" class="lbl">Pays</label><input id="f-country" name="country" class="lfield" type="text" autocomplete="country-name" value="Maroc" required></div>
+          <div class="field"><label for="f-count" class="lbl">Nombre de personnes</label><select id="f-count" name="party_size" class="lfield"><option value="1">1 personne</option><option value="2">2 personnes</option><option value="3">3 personnes</option><option value="4">4 personnes</option><option value="5">5 personnes</option><option value="6">6 personnes</option></select></div>
+          <!-- Champs facultatifs retirés: accompagnants, enfants, régimes.
+          <fieldset class="field">
+            <legend class="lbl" data-t="rsvp.accompagne"></legend>
+            <label class="radio"><input type="radio" name="plus" value="oui"><span data-t="rsvp.accompagneOui"></span></label>
+            <label class="radio"><input type="radio" name="plus" value="non"><span data-t="rsvp.accompagneNon"></span></label>
+          </fieldset>
+          <div class="field">
+            <div id="kids-l" class="lbl" data-t="rsvp.enfants"></div>
+            <div role="group" aria-labelledby="kids-l" class="stepper">
+              <button type="button" id="kid-minus" class="round" aria-label="Un enfant de moins">−</button>
+              <div id="kids-label" aria-live="polite" class="sans" style="min-width:120px;text-align:center;font-size:15px;color:#fbf1f3"></div>
+              <button type="button" id="kid-plus" class="round" aria-label="Un enfant de plus">+</button>
+            </div>
+          </div>
+          <div class="field"><div class="lbl" data-t="rsvp.regime"></div><div id="diets" class="form" style="gap:12px"></div></div>
+          -->
+        </div>
+        <div class="field"><label for="f-msg" class="lbl" data-t="rsvp.message"></label><textarea id="f-msg" class="lfield"></textarea></div>
+        <div id="err" role="alert" class="sans" style="font-size:14px;line-height:20px;color:#ffd7dc" hidden></div>
+        <button type="submit" id="send" class="send caps" data-t="rsvp.envoyer"></button>
+      </form>
+      <div id="thanks" role="status" class="thanks" hidden>
+        <div id="thanks-title" class="script" style="font-size:48px;line-height:56px;color:#fbf1f3"></div>
+        <div id="thanks-text" class="sans" style="font-size:15px;line-height:22px;color:rgba(251,241,243,.88)"></div>
+        <button type="button" id="edit" class="link sans" data-t="rsvp.modifier"></button>
+      </div>
+    </section>
+
+    <!-- Pied de page -->
+    <section class="end">
+      <div class="script" style="font-size:56px;line-height:66px;color:#fbf1f3"><span data-t="prenom1"></span> &amp; <span data-t="prenom2"></span></div>
+      <div class="caps" style="font-size:13px;color:rgba(251,241,243,.8)" data-t="dateLongue"></div>
+      <button type="button" id="replay" class="ghost sans" data-t="revoir"></button>
+    </section>
   </div>
-  <p class="hint" id="hint">Touchez le sceau</p>
-</div>
 
-<div class="petals" id="petals" aria-hidden="true"></div>
-
-<main>
-  <section class="hero">
-    <p class="label reveal">Nous nous marions</p>
-    <h1 class="names script reveal d1"><span data-a>Camille</span><span class="and">&amp;</span><span data-b>Adrien</span></h1>
-    <div class="leaf reveal d2"></div>
-    <p class="date reveal d3"><span data-date>12 juin 2027</span> · <span data-city>Provence</span></p>
-    <div class="scroll">Défilez<i></i></div>
-  </section>
-
-  <section class="msg">
-    <p class="label reveal">Avec joie</p>
-    <p class="serif reveal d1">« Il y a des jours qui ressemblent à des promesses. Nous serions heureux de partager le nôtre avec vous. »</p>
-    <div class="count reveal d2" id="count"></div>
-  </section>
-
-  <section>
-    <p class="label reveal">Le lieu</p>
-    <div class="card reveal d1">
-      <h3 data-venue>Domaine des Tilleuls</h3>
-      <p><span data-city>Provence</span><br>Cérémonie à 16h00</p>
+  <!-- Enveloppe de tulle (4 rabats) -->
+  <div id="envelope" class="envelope">
+    <div class="env-inner">
+      <div class="flap flap-l" style="left:0;top:143.7px;width:214.4px;height:572.6px"><img src="images/rabat-gauche.webp" alt=""></div>
+      <div class="flap flap-r" style="left:214.4px;top:144.5px;width:209.1px;height:571px"><img src="images/rabat-droite.webp" alt=""></div>
+      <div class="flap flap-b" style="left:0;top:457.7px;width:423.5px;height:386.3px"><img src="images/rabat-bas.webp" alt=""></div>
+      <div class="flap flap-t" style="left:0;top:0;width:423.5px;height:520.1px"><img src="images/rabat-haut.webp" alt="">
+        <div class="mono" aria-hidden="true"><span id="m1"></span><span class="mono-amp">&amp;</span><span id="m2"></span></div>
+      </div>
     </div>
-  </section>
+    <div class="hint-glow" aria-hidden="true"><div class="pulse"></div></div>
+    <button type="button" id="seal" class="seal-btn" aria-label="Ouvrir l’enveloppe"></button>
+    <div class="hint"><div class="caps" data-t="consigneSceau"></div></div>
+  </div>
 
-  <section class="sage">
-    <p class="label reveal">Le programme</p>
-    <ul class="timeline reveal d1">
-      <li><b>16h00</b><span>Cérémonie sous les tilleuls</span></li>
-      <li><b>17h30</b><span>Cocktail dans le jardin</span></li>
-      <li><b>19h30</b><span>Dîner</span></li>
-      <li><b>22h00</b><span>Soirée dansante</span></li>
-    </ul>
-  </section>
-
-  <section>
-    <p class="label reveal">Tenue</p>
-    <div class="card reveal d1">
-      <h3>Élégance champêtre</h3>
-      <p>Tons doux, beige, vert sauge ou ivoire. Le blanc est réservé à la mariée.</p>
-    </div>
-  </section>
-
-  <section>
-    <p class="label reveal">Votre réponse</p>
-    <p class="serif reveal d1" style="font-size:22px;font-style:italic;margin-top:14px">Merci de répondre avant le <span data-rsvp>1er mai 2027</span></p>
-    <button class="btn reveal d2" id="rsvp">Je serai présent(e)</button>
-    <p id="merci">Merci, à très vite !</p>
-  </section>
-
-  <footer>
-    <div class="leaf"></div>
-    <p class="script" data-names>Camille &amp; Adrien</p>
-  </footer>
+  <button type="button" id="sound" class="sound" hidden>
+    <svg id="ic-on" aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#511f2c" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="M16.5 8.5a5 5 0 0 1 0 7"/><path d="M19 6a8.5 8.5 0 0 1 0 12"/></svg>
+    <svg id="ic-off" aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#511f2c" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="M17 9l5 6M22 9l-5 6"/></svg>
+  </button>
 </main>
-
-<script>
-(function(){
-  var env=document.getElementById('env'),seal=document.getElementById('seal'),
-      hint=document.getElementById('hint'),intro=document.getElementById('intro'),opened=false;
-
-  function open(){
-    if(opened)return; opened=true;
-    hint.classList.add('off'); env.classList.add('open');
-    setTimeout(function(){env.style.transform='scale(1.15)'},1400);
-    setTimeout(function(){intro.classList.add('gone');document.body.classList.add('ready');startPetals();reveal();},2600);
-  }
-  seal.addEventListener('click',open);
-  env.addEventListener('click',open);
-
-  /* pétales */
-  function startPetals(){
-    var box=document.getElementById('petals');
-    for(var i=0;i<12;i++){
-      var p=document.createElement('i');p.className='petal';
-      p.style.left=Math.random()*100+'%';
-      p.style.setProperty('--dx',(Math.random()*80-40)+'px');
-      p.style.animationDuration=(9+Math.random()*8)+'s';
-      p.style.animationDelay=(-Math.random()*12)+'s';
-      p.style.opacity=.25+Math.random()*.35;
-      box.appendChild(p);
-    }
-  }
-
-  /* apparition au défilement */
-  function reveal(){
-    var els=document.querySelectorAll('.reveal');
-    if(!('IntersectionObserver' in window)){els.forEach(function(e){e.classList.add('in')});return;}
-    var io=new IntersectionObserver(function(es){
-      es.forEach(function(e){if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target);}});
-    },{threshold:.15});
-    els.forEach(function(e){io.observe(e)});
-  }
-
-  /* compte à rebours */
-  var target=new Date(P.d+'T16:00:00').getTime(),c=document.getElementById('count');
-  function tick(){
-    var d=Math.max(0,target-Date.now()),
-        j=Math.floor(d/864e5),h=Math.floor(d%864e5/36e5),m=Math.floor(d%36e5/6e4);
-    c.innerHTML='<div><b>'+j+'</b><span>jours</span></div><div><b>'+h+'</b><span>heures</span></div><div><b>'+m+'</b><span>min</span></div>';
-  }
-  tick(); setInterval(tick,30000);
-
-  document.getElementById('rsvp').addEventListener('click',function(){
-    this.style.display='none';document.getElementById('merci').style.display='block';
-  });
-})();
-</script>
-<script src="bridge.js"></script>
+<script src="config.js"></script>
+<script src="../shared/model-bridge.js"></script>
+<script src="../shared/rsvp-client.js"></script>
+<script src="../shared/model-motor.js"></script>
+<script src="script.js"></script>
 </body>
 </html>

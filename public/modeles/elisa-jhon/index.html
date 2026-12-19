@@ -9,6 +9,7 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Pinyon+Script&family=Cormorant+Garamond:wght@500;600&family=Lora:ital,wght@0,400;0,500;1,400&display=swap">
 <link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="apercu.css">
+  <link rel="stylesheet" href="../shared/rsvp.css">
 </head>
 <body>
 <!-- Tous les textes viennent de config.js : les modifier là-bas. -->
@@ -75,7 +76,7 @@
     <section class="sec rsvp-sec reveal" data-sec>
       <div class="rsvp-head">
         <h2 class="script h-rsvp" data-t="rsvp.titre"></h2>
-        <p class="caps sub" data-t="rsvp.sousTitre"></p>
+        <p class="caps sub" data-rsvp-deadline><span data-t="rsvp.deadlineText">Merci de répondre avant le</span> <span data-bind="c.rsvpBy"></span></p>
       </div>
       <form id="rsvp" novalidate>
         <fieldset>
@@ -83,11 +84,17 @@
           <label class="choice"><input type="radio" name="presence" value="oui"><span data-t="rsvp.oui"></span></label>
           <label class="choice"><input type="radio" name="presence" value="non"><span data-t="rsvp.non"></span></label>
         </fieldset>
-        <div class="row"><label class="lbl" for="f-name" data-t="rsvp.nom"></label><input id="f-name" name="nom" class="field" type="text" autocomplete="name" data-ph="rsvp.nomExemple"></div>
+        <div class="row"><label class="lbl" for="f-name" data-t="rsvp.nom"></label><input id="f-name" name="nom" class="field" type="text" autocomplete="name" data-ph="rsvp.nomExemple" required></div>
         <div id="yes-fields" class="yes-fields">
-          <div class="row"><label class="lbl" for="f-diet" data-t="rsvp.allergies"></label><input id="f-diet" name="allergies" class="field" type="text" data-ph="rsvp.allergiesExemple"></div>
-          <div class="row"><label class="lbl" for="f-tel" data-t="rsvp.telephone"></label><input id="f-tel" name="telephone" class="field" type="tel" autocomplete="tel" data-ph="rsvp.telephoneExemple"></div>
-          <div class="row">
+          <div class="row"><label class="lbl" for="f-tel">Numéro de téléphone</label><div class="unique-rsvp-input-wrap"><select id="f-phone-code" name="phone_code" class="unique-rsvp-phone-code" aria-label="Indicatif téléphonique"><option value="+212">+212</option><option value="+33">+33</option><option value="+1">+1</option><option value="+34">+34</option><option value="+32">+32</option></select><input id="f-tel" name="phone" class="field" type="tel" autocomplete="tel" required></div></div>
+          <div class="row"><label class="lbl" for="f-email">Adresse mail</label><input id="f-email" name="email" class="field" type="email" autocomplete="email" required></div>
+          <div class="row unique-rsvp-location-row">
+            <div class="row"><label class="lbl" for="f-postal">Code postal</label><input id="f-postal" name="postal_code" class="field" type="text" autocomplete="postal-code" required></div>
+            <div class="row"><label class="lbl" for="f-city">Ville</label><input id="f-city" name="city" class="field" type="text" autocomplete="address-level2" required></div>
+          </div>
+          <div class="row"><label class="lbl" for="f-country">Pays</label><input id="f-country" name="country" class="field" type="text" autocomplete="country-name" value="Maroc" required></div>
+          <div class="row"><label class="lbl" for="f-count">Nombre de personnes</label><select id="f-count" name="party_size" class="field"><option value="1">1 personne</option><option value="2">2 personnes</option><option value="3">3 personnes</option><option value="4">4 personnes</option><option value="5">5 personnes</option><option value="6">6 personnes</option></select></div>
+          <!-- <div class="row">
             <p class="lbl" data-t="rsvp.accompagnants"></p>
             <p class="help" data-t="rsvp.accompagnantsAide"></p>
             <div id="companions" class="companions"></div>
@@ -95,9 +102,7 @@
               <button id="add-adult" type="button" class="ghost"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg><span data-t="rsvp.adulte"></span></button>
               <button id="add-child" type="button" class="ghost"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg><span data-t="rsvp.enfant"></span></button>
             </div>
-          </div>
-          <label class="check"><input id="f-transport" name="transport" type="checkbox"><span data-t="rsvp.transport"></span></label>
-          <div class="row"><label class="lbl" for="f-hotel" data-t="rsvp.hebergement"></label><input id="f-hotel" name="hebergement" class="field" type="text" data-ph="rsvp.hebergementExemple"></div>
+          </div> -->
         </div>
         <div class="row"><label class="lbl" for="f-msg" data-t="rsvp.message"></label><textarea id="f-msg" name="message" class="field"></textarea></div>
         <p id="f-err" class="err" role="alert" hidden></p>
@@ -136,6 +141,7 @@
 </main>
 <script src="config.js"></script>
 <script src="../shared/model-bridge.js"></script>
+<script src="../shared/rsvp-client.js"></script>
 <script src="script.js"></script>
 <script src="apercu.js"></script>
 </body>

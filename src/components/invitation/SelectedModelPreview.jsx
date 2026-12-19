@@ -4,7 +4,7 @@ import { REGISTRATION_MODELS } from "@/lib/registration-catalog";
 const PHONE_WIDTH = 390;
 const PHONE_HEIGHT = 844;
 
-export default function SelectedModelPreview({ wedding, guestName, className = "h-full w-full", phoneFrame = true, onSelection }) {
+export default function SelectedModelPreview({ wedding, guestName, className = "h-full w-full", phoneFrame = true, onSelection, rsvpEnabled = wedding?.rsvp_enabled !== false }) {
   const selectedModel = REGISTRATION_MODELS.find((model) => model.id === wedding?.selected_model_id);
 
   const boxRef = useRef(null);
@@ -50,6 +50,7 @@ export default function SelectedModelPreview({ wedding, guestName, className = "
         dress_code: wedding?.dress_code || "",
         dress_code_note: wedding?.dress_code_note || "",
         rsvp_deadline: wedding?.rsvp_deadline || "",
+        rsvp_enabled: rsvpEnabled,
         schedule: wedding?.schedule || [],
         model_settings: wedding?.model_settings || {},
       },
@@ -59,6 +60,16 @@ export default function SelectedModelPreview({ wedding, guestName, className = "
   useEffect(() => {
     sendLiveUpdate();
   }, [wedding, phoneFrame]);
+
+  useEffect(() => {
+    const handleBridgeReady = (event) => {
+      if (event.data?.type !== 'unique-invite-ready') return;
+      if (event.data.modelId && selectedModel?.id && event.data.modelId !== selectedModel.id) return;
+      sendLiveUpdate();
+    };
+    window.addEventListener('message', handleBridgeReady);
+    return () => window.removeEventListener('message', handleBridgeReady);
+  }, [wedding, rsvpEnabled, selectedModel?.id]);
 
   if (!selectedModel) return null;
 
@@ -90,7 +101,7 @@ export default function SelectedModelPreview({ wedding, guestName, className = "
               title={`Faire-part ${selectedModel.name}`}
               ref={iframeRef}
               onLoad={sendLiveUpdate}
-              src={`${selectedModel.src}?mode=preview`}
+              src={`${selectedModel.src}?mode=preview&rsvp_enabled=${rsvpEnabled ? "1" : "0"}`}
               scrolling="no"
               tabIndex={0}
               allow="autoplay; fullscreen"

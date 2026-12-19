@@ -51,9 +51,9 @@ window.INVITATION = {
     titre: 'Programme de la soirée',
     etapes: [
       ['19 h 00', 'Accueil des invités', 'Thé, douceurs et premiers sourires.'],
-      ['[heure]', 'Entrée des mariés', 'Le moment tant attendu.'],
-      ['[heure]', 'Dîner', 'Un dîner entre éclats de rire et souvenirs.'],
-      ['[heure]', 'Pièce montée & danses', 'Place à la fête, jusque tard dans la nuit.']
+      ['19 h 30', 'Entrée des mariés', 'Le moment tant attendu.'],
+      ['20 h 30', 'Dîner', 'Un dîner entre éclats de rire et souvenirs.'],
+      ['23 h 00', 'Pièce montée & danses', 'Place à la fête, jusque tard dans la nuit.']
     ]
   },
 
@@ -71,7 +71,7 @@ window.INVITATION = {
   // ── Tenue et infos pratiques ──────────────────────────────────────
   infos: {
     tenueTitre: 'Tenue',
-    tenue: '[Tenue souhaitée]',
+    tenue: 'Tenue élégante',
     bonASavoirTitre: 'Bon à savoir',
     bonASavoir: '[Parking, hébergements, navette…]'
   },
@@ -79,7 +79,7 @@ window.INVITATION = {
   // ── Formulaire de réponse ─────────────────────────────────────────
   rsvp: {
     titre: 'R.S.V.P',
-    texte: 'Merci de nous répondre avant le [date].',
+    texte: 'Merci de nous répondre avant le 1 juin 2027.',
     nom: 'Votre nom',
     question: 'Serez-vous des nôtres ?',
     oui: 'Oui, avec joie',
@@ -89,9 +89,6 @@ window.INVITATION = {
     envoyer: 'Envoyer ma réponse  →',
     modifier: 'Modifier ma réponse',
 
-    // Adresse qui reçoit les réponses (laisser vide = rien n'est envoyé).
-    // Ex. un formulaire Formspree : 'https://formspree.io/f/abcdwxyz'
-    adresseReponses: ''
   },
 
   // ── Photo des mariés (à gratter) ──────────────────────────────────

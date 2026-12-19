@@ -3,7 +3,8 @@
   "modelId": "sarah-yanis",
   "name": "Édition minuit",
   "dimensions": { "width": 390, "height": 844 },
-  "sections": { "hero": { "label": "Couverture", "optional": false }, "countdown": { "label": "Compte à rebours", "optional": false }, "venue": { "label": "Lieu", "optional": false }, "gift": { "label": "Cadeau", "optional": true }, "rsvp": { "label": "RSVP", "optional": false, "untouched": true } },
+  "features": { "rsvp": true, "rsvpFields": ["full_name","email","phone","address_line","postal_code","city","country","status","party_size","message"] },
+  "sections": { "hero": { "label": "Couverture", "optional": false }, "countdown": { "label": "Compte à rebours", "optional": false }, "venue": { "label": "Lieu", "optional": false }, "programme": { "label": "Programme", "optional": false, "dynamic": true, "maxItems": 40 }, "gift": { "label": "Cadeau", "optional": true }, "photo": { "label": "Photo", "optional": true }, "rsvp": { "label": "RSVP", "optional": false, "untouched": true } },
   "fields": [
     { "key": "partner_one", "domKey": "c.partnerOne", "runtimeKey": "prenom1", "storage": "wedding", "type": "text", "label": "Prénom 1", "section": "hero", "maxLength": 80, "required": true, "default": "Sarah" },
     { "key": "partner_two", "domKey": "c.partnerTwo", "runtimeKey": "prenom2", "storage": "wedding", "type": "text", "label": "Prénom 2", "section": "hero", "maxLength": 80, "required": true, "default": "Yanis" },
@@ -12,10 +13,19 @@
     { "key": "venue_name", "domKey": "c.venue", "runtimeKey": "lieu", "storage": "wedding", "type": "text", "label": "Lieu", "section": "venue", "maxLength": 120, "required": true, "default": "Domaine de Kerlann" },
     { "key": "venue_city", "domKey": "c.cityLine", "runtimeKey": "ville", "storage": "wedding", "type": "text", "label": "Ville", "section": "venue", "maxLength": 80, "required": true, "default": "Carnac · Morbihan" },
     { "key": "venue_address", "domKey": "c.address", "runtimeKey": "adresse", "storage": "wedding", "type": "text", "label": "Adresse", "section": "venue", "maxLength": 255, "required": false, "default": "" },
+    { "key": "schedule", "domKey": "programme", "runtimeKey": "programme", "storage": "wedding", "type": "schedule", "label": "Programme", "section": "programme", "maxItems": 40, "required": false,
+      "rowFields": [
+        { "key": "time", "label": "Heure", "maxLength": 40, "required": false },
+        { "key": "title", "label": "Moment", "maxLength": 120, "required": false },
+        { "key": "description", "label": "Description", "maxLength": 500, "required": false }
+      ]
+    },
     { "key": "dress_code", "domKey": "dressCode.tenue", "runtimeKey": "dressCode.tenue", "storage": "wedding", "type": "text", "label": "Dress code", "section": "venue", "maxLength": 180, "required": false, "default": "Tenue élégante" },
     { "key": "gift_phrase", "domKey": "cadeau.phrase", "runtimeKey": "cadeau.phrase", "storage": "model", "type": "textarea", "label": "Texte cadeau", "section": "gift", "maxLength": 500, "required": false, "default": "Votre présence est notre plus beau cadeau." }
   ],
-  "photos": [],
+  "photos": [
+    { "key": "couple_photo", "oldKey": "photo-maries.jpg", "domKey": "photo:couple_photo", "label": "Photo des mariés", "section": "photo", "required": false }
+  ],
   "allowedColors": [
     { "id": "midnight", "label": "Minuit", "value": "#101622" },
     { "id": "gold", "label": "Or", "value": "#b8955a" },

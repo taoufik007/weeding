@@ -8,8 +8,8 @@ Contenu
   invitation.js    les animations : rideau de velours, médaillons dorés à
                    gratter, confettis, musique, compte à rebours, réponse
   moteur.js        petit moteur qui applique les animations à la page
-  demarrage.js     lance l'invitation (textes, photo, taille d'écran)
-  images/          déposez-y photo-maries.jpg (facultative)
+   demarrage.js     lance l'invitation (textes, date, taille d'écran)
+   /img/maries.webp image affichée par défaut; choisissez une photo dans l'éditeur pour la remplacer
 
 Tout le décor est dessiné par le navigateur, sans fichier image :
 le rideau de velours et ses embrasses dorées, les médaillons, la villa,
@@ -59,12 +59,8 @@ Dans config.js : musique (true / false) et volume (de 0 à 1).
 
 Recevoir les réponses du formulaire
 -----------------------------------
-Par défaut, le formulaire affiche un remerciement mais N'ENVOIE RIEN.
-Créez un formulaire gratuit sur Formspree (formspree.io), copiez
-l'adresse donnée (https://formspree.io/f/xxxxxxx) et collez-la dans
-config.js, à la ligne :
-    adresseReponses: 'https://formspree.io/f/xxxxxxx'
-Vous recevrez : nom, e-mail, présence et message.
+Les réponses sont enregistrées dans la liste Invités de l'application.
+Le formulaire utilise l'API RSVP centrale; aucune adresse externe n'est requise.
 
 Mettre l'invitation en ligne
 ----------------------------

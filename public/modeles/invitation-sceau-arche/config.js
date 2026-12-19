@@ -8,20 +8,20 @@ window.INVITATION = {
 
   // ── Les mariés et le jour J ───────────────────────────────────────
   couple: {
-    n1: 'Prénom',                     // prénom de la mariée
-    n2: 'Prénom',                     // prénom du marié
-    ar: '',                           // prénoms en arabe, ex. 'سارة و علي' (vide = ligne masquée)
-    day: '[Jour]',                    // ex. 'Samedi'
-    date: '[Date]',                   // ex. '26 décembre 2026'
-    time: '[heure]',                  // ex. '20 h 00'
-    city: '[Ville]',                  // ex. 'Rabat'
-    venue: '[Nom de la salle]',
-    address: '[Adresse]',
-    rsvpBy: '[date]',                 // date limite de réponse
+    n1: 'Sarah',                      // prénom de la mariée
+    n2: 'Yanis',                      // prénom du marié
+    ar: 'سارة ويانيس',                 // prénoms en arabe
+    day: 'Samedi',                    // ex. 'Samedi'
+    date: '26 juin 2027',             // ex. '26 décembre 2026'
+    time: '17 h 30',                  // ex. '20 h 00'
+    city: 'Carnac, France',           // ex. 'Rabat'
+    venue: 'Domaine de Kerlann',
+    address: 'Carnac, Morbihan',
+    rsvpBy: '1 juin 2027',                 // date limite de réponse
     // Date et heure exactes, pour le compte à rebours et l'agenda.
     // Format : AAAA-MM-JJTHH:MM:SS+01:00 (+01:00 = heure du Maroc).
     // Laisser vide tant que la date n'est pas fixée.
-    dateMariage: ''                   // ex. '2026-12-26T20:00:00+01:00'
+    dateMariage: '2027-06-26T17:30:00+02:00'
   },
 
   // ── Ouverture ─────────────────────────────────────────────────────
@@ -55,10 +55,10 @@ window.INVITATION = {
   programme: {
     titre: 'Programme de la soirée',
     etapes: [
-      ['[heure]', 'Accueil des invités', 'Thé à la menthe et douceurs.'],
-      ['[heure]', 'Entrée des mariés', 'Le cortège tant attendu.'],
-      ['[heure]', 'Dîner', 'Un dîner entre éclats de rire et souvenirs.'],
-      ['[heure]', 'Pièce montée & danses', 'Place à la fête, jusque tard dans la nuit.']
+      ['17 h 30', 'Accueil des invités', 'Thé à la menthe et douceurs.'],
+      ['18 h 30', 'Entrée des mariés', 'Le cortège tant attendu.'],
+      ['20 h 30', 'Dîner', 'Un dîner entre éclats de rire et souvenirs.'],
+      ['23 h 00', 'Pièce montée & danses', 'Place à la fête, jusque tard dans la nuit.']
     ]
   },
 
@@ -67,9 +67,9 @@ window.INVITATION = {
   // ── Tenue et infos pratiques ──────────────────────────────────────
   infos: {
     tenueTitre: 'Tenue',
-    tenue: '[Tenue souhaitée]',
+    tenue: 'Tenue élégante',
     bonASavoirTitre: 'Bon à savoir',
-    bonASavoir: '[Parking, hébergements, navette…]'
+    bonASavoir: 'Parking sur place · Hébergements à Carnac · Navette depuis le centre-ville'
   },
 
   // ── Formulaire de réponse ─────────────────────────────────────────
@@ -84,9 +84,6 @@ window.INVITATION = {
     envoyer: 'Envoyer ma réponse  →',
     modifier: 'Modifier ma réponse',
 
-    // Adresse qui reçoit les réponses (laisser vide = rien n'est envoyé).
-    // Ex. un formulaire Formspree : 'https://formspree.io/f/abcdwxyz'
-    adresseReponses: ''
   },
 
   // ── Photo des mariés (à gratter) ──────────────────────────────────

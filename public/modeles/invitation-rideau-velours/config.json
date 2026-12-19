@@ -3,6 +3,7 @@
   "modelId": "invitation-rideau-velours",
   "name": "Rideau de velours",
   "dimensions": { "width": 390, "height": 844 },
+  "features": { "rsvp": true, "rsvpFields": ["full_name","email","phone","address_line","postal_code","city","country","status","party_size","message"] },
   "sections": {
     "hero": { "label": "Couverture", "optional": false },
     "reveal": { "label": "Révélation", "optional": false },
@@ -15,8 +16,8 @@
     "rsvp": { "label": "RSVP", "optional": false, "untouched": true }
   },
   "fields": [
-    { "key": "partner_one", "domKey": "c.partnerOne", "runtimeKey": "couple.n1", "storage": "wedding", "type": "text", "label": "Prénom du premier conjoint", "section": "hero", "maxLength": 80, "required": true },
-    { "key": "partner_two", "domKey": "c.partnerTwo", "runtimeKey": "couple.n2", "storage": "wedding", "type": "text", "label": "Prénom du second conjoint", "section": "hero", "maxLength": 80, "required": true },
+    { "key": "partner_one", "domKey": "c.partnerOne", "runtimeKey": "couple.n1", "storage": "wedding", "type": "text", "label": "Prénom du premier conjoint", "section": "hero", "maxLength": 80, "required": true, "default": "Camille" },
+    { "key": "partner_two", "domKey": "c.partnerTwo", "runtimeKey": "couple.n2", "storage": "wedding", "type": "text", "label": "Prénom du second conjoint", "section": "hero", "maxLength": 80, "required": true, "default": "Adrien" },
     { "key": "wedding_date", "domKey": "c.dateCaps", "runtimeKey": "couple.dateLong", "storage": "wedding", "type": "date", "label": "Date du mariage", "section": "reveal", "maxLength": 10, "required": true },
     { "key": "ceremony_time", "domKey": "c.hours", "runtimeKey": "couple.hours", "storage": "wedding", "type": "text", "label": "Heure de la cérémonie", "section": "countdown", "maxLength": 40, "required": false },
     { "key": "venue_name", "domKey": "c.venue", "runtimeKey": "couple.venue", "storage": "wedding", "type": "text", "label": "Nom du lieu", "section": "countdown", "maxLength": 120, "required": true },

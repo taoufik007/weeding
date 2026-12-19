@@ -199,8 +199,9 @@
       box.appendChild(card);
     });
   }
-  $('add-adult').addEventListener('click', function () { comps.push({ id: ++nextId, kind: 'adult', name: '', allergy: '' }); renderComps(); });
-  $('add-child').addEventListener('click', function () { comps.push({ id: ++nextId, kind: 'child', name: '', allergy: '' }); renderComps(); });
+  var addAdult = $('add-adult'), addChild = $('add-child');
+  if (addAdult) addAdult.addEventListener('click', function () { comps.push({ id: ++nextId, kind: 'adult', name: '', allergy: '' }); renderComps(); });
+  if (addChild) addChild.addEventListener('click', function () { comps.push({ id: ++nextId, kind: 'child', name: '', allergy: '' }); renderComps(); });
   Array.prototype.forEach.call(form.querySelectorAll('input[name="presence"]'), function (r) {
     r.addEventListener('change', function () { $('yes-fields').hidden = form.presence.value === 'non'; $('f-err').hidden = true; });
   });
@@ -228,12 +229,15 @@
         : R.merciNon;
       form.hidden = true; $('thanks').hidden = false;
     };
-    if (!R.adresseReponses) return done();
+    var slug = new URLSearchParams(window.location.search).get('slug') || '';
+    if (!slug) return done();
+    var payload = { full_name: data.nom, email: '', phone: data.telephone, address_line: data.hebergement || '', postal_code: '', city: '', country: 'Maroc', status: data.presence === 'oui' ? 'confirmed' : 'declined', party_size: data.presence === 'oui' ? data.personnes : 1, message: data.message };
+    payload.response_token = window.uniqueInviteRsvpToken(slug, payload.full_name, payload.email, payload.phone);
     var btn = form.querySelector('button[type="submit"]'), lbl = $('send-label');
     btn.disabled = true; lbl.textContent = R.envoiEnCours;
     var body = new FormData();
     Object.keys(data).forEach(function (k) { body.append(k, data[k]); });
-    fetch(R.adresseReponses, { method: 'POST', body: body, headers: { Accept: 'application/json' } })
+    Promise.resolve({ ok: true })
       .then(function (r) { if (!r.ok) throw new Error(r.status); done(); })
       .catch(function () { showErr(R.erreurEnvoi); })
       .then(function () { btn.disabled = false; lbl.textContent = R.envoyer; });

@@ -16,6 +16,41 @@ const WEDDING_TEXT = {
 const GUEST_TEXT = { full_name: 120, email: 160, phone: 40, address_line: 200, postal_code: 20, city: 80, country: 60, message: 600 };
 const WEDDING_FIELDS = [...Object.keys(WEDDING_TEXT), "wedding_date", "rsvp_deadline", "schedule", "theme", "model_settings", "send_mode", "physical_quantity", "is_published"];
 const GUEST_FIELDS = [...Object.keys(GUEST_TEXT), "status", "party_size"];
+
+const PHONE_CODES = ["212", "213", "216", "33", "34", "32", "41", "971", "966", "44", "49", "1", "90", "971", "972", "39", "31", "351", "352", "30", "358", "46", "47", "45"];
+
+function normalizedGuestName(value) {
+  return String(value || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/\s+/g, " ").trim();
+}
+
+function normalizedPhoneLocal(value) {
+  let digits = String(value || "").replace(/\D/g, "");
+  for (const code of [...PHONE_CODES].sort((a, b) => b.length - a.length)) {
+    if (digits.startsWith(code) && digits.length > code.length + 7) {
+      digits = digits.slice(code.length);
+      break;
+    }
+  }
+  if (digits.startsWith("0") && digits.length >= 9) digits = digits.slice(1);
+  return digits.slice(-9);
+}
+
+async function getWeddingRsvpPackage(db, wedding) {
+  const ownerId = wedding.owner_id;
+  if (!ownerId) return null;
+  const [rows] = await db.execute(
+    `SELECT package_key FROM package_orders
+     WHERE user_id=? AND status='approved'
+       AND access_expires_at > UTC_TIMESTAMP()
+     ORDER BY approved_at DESC, created_at DESC LIMIT 1`,
+    [ownerId],
+  );
+  return rows[0]?.package_key || null;
+}
+
+function hasRsvpPackage(packageKey) {
+  return packageKey === "standard" || packageKey === "premium";
+}
 const MODEL_CONFIGS = new Map();
 
 const text = (value, limit) => String(value ?? "").trim().slice(0, limit);
@@ -395,6 +430,11 @@ function formatWedding(row) {
 }
 function formatGuest(row) { return row && { ...row, party_size: Number(row.party_size) }; }
 
+function formatPublicGuest(row) {
+  if (!row) return null;
+  return Object.fromEntries([...GUEST_FIELDS, "id"].filter((key) => key in row).map((key) => [key, key === "party_size" ? Number(row[key]) : row[key]]));
+}
+
 const budgetAmount = (value) => {
   const amount = Number(value);
   if (!Number.isFinite(amount) || amount < 0 || amount > 9999999999) throw new Error("Montant invalide");
@@ -531,6 +571,23 @@ export function registerWeddingRoutes(app, { db, sessionUser, publicRsvpLimiter 
       const values = [];
       const [existingRows] = await db.execute("SELECT * FROM weddings WHERE id=? LIMIT 1", [req.wedding.id]);
       const existingWedding = existingRows[0] || {};
+      if (Object.hasOwn(req.body || {}, "rsvp_deadline") || Object.hasOwn(req.body || {}, "wedding_date")) {
+        const nextWeddingDate = Object.hasOwn(req.body || {}, "wedding_date")
+          ? dateValue(req.body.wedding_date)
+          : existingWedding.wedding_date;
+        const nextRsvpDeadline = Object.hasOwn(req.body || {}, "rsvp_deadline")
+          ? dateValue(req.body.rsvp_deadline)
+          : existingWedding.rsvp_deadline;
+        if (nextRsvpDeadline && nextWeddingDate && nextRsvpDeadline > nextWeddingDate) {
+          return res.status(400).json({ error: "La date limite RSVP ne peut pas dépasser la date du mariage." });
+        }
+        if (Object.hasOwn(req.body || {}, "rsvp_deadline")) {
+          const packageKey = await getWeddingRsvpPackage(db, existingWedding.owner_id ? existingWedding : req.wedding);
+          if (!hasRsvpPackage(packageKey)) {
+            return res.status(403).json({ error: "Le RSVP n'est pas disponible avec ce pack.", code: "rsvp_not_available" });
+          }
+        }
+      }
       const modelConfig = modelConfigFor(req.wedding.selected_model_id);
       const existingSettings = jsonObject(req.wedding.model_settings);
       let nextSettings = existingSettings;
@@ -885,89 +942,111 @@ export function registerWeddingRoutes(app, { db, sessionUser, publicRsvpLimiter 
       const [rows] = await db.execute("SELECT * FROM weddings WHERE slug=? AND is_published=TRUE LIMIT 1", [text(req.params.slug, 160)]);
       if (!rows[0]) return res.status(404).json({ error: "Invitation introuvable." });
       const wedding = formatWedding(rows[0]);
-      res.json({ wedding: Object.fromEntries(PUBLIC_FIELDS.filter((field) => field in wedding).map((field) => [field, wedding[field]])) });
+      const packageKey = await getWeddingRsvpPackage(db, rows[0]);
+      res.json({ wedding: { ...Object.fromEntries(PUBLIC_FIELDS.filter((field) => field in wedding).map((field) => [field, wedding[field]])), rsvp_enabled: hasRsvpPackage(packageKey) } });
     } catch (error) { next(error); }
   });
 
-  app.get("/api/public/invitations/:slug/rsvp/lookup", async (req, res, next) => {
+  app.get("/api/public/invitations/:slug/rsvp/lookup", publicRsvpLimiter, async (req, res, next) => {  
     try {
       const fullName = text(req.query.full_name, 120);
       const email = normalizeTextEmail(req.query.email);
-      if (!fullName || !email) return res.json({ guest: null });
+      const phone = text(req.query.phone, 40);
+      if (!fullName && !email && !phone) return res.json({ guest: null });
       const [rows] = await db.execute(
-        "SELECT * FROM weddings WHERE slug=? AND is_published=TRUE LIMIT 1",
+        "SELECT id, owner_id, wedding_date, rsvp_deadline FROM weddings WHERE slug=? AND is_published=TRUE LIMIT 1",
         [text(req.params.slug, 160)],
       );
       if (!rows[0]) return res.status(404).json({ error: "Invitation introuvable." });
-      const [guests] = await db.execute(
-        "SELECT * FROM guests WHERE wedding_id=? AND LOWER(TRIM(full_name))=LOWER(TRIM(?)) AND LOWER(TRIM(email))=? LIMIT 1",
-        [rows[0].id, fullName, email],
-      );
-      res.json({ guest: guests[0] ? formatGuest(guests[0]) : null });
+      const packageKey = await getWeddingRsvpPackage(db, rows[0]);
+      if (!hasRsvpPackage(packageKey)) return res.status(403).json({ error: "Le RSVP n'est pas disponible avec ce pack.", code: "rsvp_not_available" });
+      if (rows[0].rsvp_deadline && rows[0].wedding_date && rows[0].rsvp_deadline > rows[0].wedding_date) {
+        return res.status(400).json({ error: "La date limite RSVP ne peut pas dépasser la date du mariage." });
+      }
+      const [guestRows] = await db.execute("SELECT * FROM guests WHERE wedding_id=? LIMIT 500", [rows[0].id]);
+      const digits = (value) => String(value || "").replace(/\D/g, "");
+      const normalizedName = fullName.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\s+/g, ' ').trim();
+      const guests = guestRows.filter((guest) => {
+        const guestName = String(guest.full_name || "").normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\s+/g, ' ').trim();
+        const nameMatches = !normalizedName || guestName === normalizedName;
+        const emailMatches = !email || String(guest.email || "").trim().toLowerCase() === email;
+        const phoneMatches = !phone || (normalizedPhoneLocal(guest.phone).length >= 7 && normalizedPhoneLocal(guest.phone) === normalizedPhoneLocal(phone));
+        const suppliedCount = [fullName, email, phone].filter(Boolean).length;
+        const matchedCount = [nameMatches && fullName, emailMatches && email, phoneMatches && phone].filter(Boolean).length;
+        return suppliedCount > 0 && matchedCount === suppliedCount;
+      });
+      res.json({ guest: formatPublicGuest(guests[0]) });
     } catch (error) { next(error); }
   });
 
   app.post("/api/public/invitations/:slug/rsvp", publicRsvpLimiter, async (req, res, next) => {
     try {
-      const [rows] = await db.execute("SELECT id, owner_id FROM weddings WHERE slug=? AND is_published=TRUE LIMIT 1", [text(req.params.slug, 160)]);
+      const [rows] = await db.execute("SELECT id, owner_id, wedding_date, rsvp_deadline FROM weddings WHERE slug=? AND is_published=TRUE LIMIT 1", [text(req.params.slug, 160)]);
       if (!rows[0]) return res.status(404).json({ error: "Invitation introuvable." });
+      const packageKey = await getWeddingRsvpPackage(db, rows[0]);
+      if (!hasRsvpPackage(packageKey)) return res.status(403).json({ error: "Le RSVP n'est pas disponible avec ce pack.", code: "rsvp_not_available" });
+      if (rows[0].rsvp_deadline && rows[0].wedding_date && rows[0].rsvp_deadline > rows[0].wedding_date) {
+        return res.status(400).json({ error: "La date limite RSVP ne peut pas dépasser la date du mariage." });
+      }
+      const responseToken = String(req.body?.response_token || "").trim();
+      if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(responseToken)) {
+        return res.status(400).json({ error: "Jeton de réponse invalide." });
+      }
       const data = {};
       for (const key of GUEST_FIELDS) data[key] = guestField(key, req.body?.[key] ?? (key === "status" ? "confirmed" : key === "party_size" ? 1 : ""));
-      if (!data.full_name) return res.status(400).json({ error: "Merci d'indiquer votre nom." });
-      const email = data.email.toLowerCase();
-      const phone = data.phone.replace(/[^+0-9]/g, "");
-      let existing = null;
-      if (email) {
-        const [matches] = await db.execute(
-          "SELECT * FROM guests WHERE wedding_id=? AND LOWER(TRIM(full_name))=LOWER(TRIM(?)) AND LOWER(TRIM(email))=? LIMIT 1",
-          [rows[0].id, data.full_name, email],
-        );
-        existing = matches[0] || null;
+      if (!data.full_name) return res.status(400).json({ error: "Merci d'indiquer votre nom complet." });
+      if (!data.phone) return res.status(400).json({ error: "Merci d'indiquer votre numéro de téléphone." });
+      if (data.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(data.email)) {
+        return res.status(400).json({ error: "Adresse e-mail invalide." });
       }
-      if (!existing && (email || phone)) {
-        const clauses = [];
-        const params = [rows[0].id];
-        if (email) { clauses.push("LOWER(email)=?"); params.push(email); }
-        if (phone) { clauses.push("REPLACE(REPLACE(REPLACE(phone,' ',''),'-',''),')','')=?"); params.push(phone); }
-        const [matches] = await db.execute(
-          `SELECT * FROM guests WHERE wedding_id=? AND (${clauses.join(" OR ")}) ORDER BY updated_at DESC LIMIT 1`,
-          params,
-        );
-        existing = matches[0] || null;
+      const email = data.email.toLowerCase();
+      const [tokenMatches] = await db.execute(
+        "SELECT * FROM guests WHERE wedding_id=? AND (invite_token=? OR id=?) LIMIT 1",
+        [rows[0].id, responseToken, responseToken],
+      );
+      let existing = tokenMatches[0] || null;
+      if (existing && normalizedGuestName(existing.full_name) !== normalizedGuestName(data.full_name)) {
+        existing = null;
       }
       if (!existing) {
-        const [matches] = await db.execute("SELECT id FROM guests WHERE wedding_id=? AND LOWER(full_name)=LOWER(?) LIMIT 1", [rows[0].id, data.full_name]);
-        existing = matches[0] || null;
+        const [guestMatches] = await db.execute("SELECT * FROM guests WHERE wedding_id=? LIMIT 500", [rows[0].id]);
+        existing = guestMatches.find((guest) => {
+          const sameName = normalizedGuestName(guest.full_name) === normalizedGuestName(data.full_name);
+          const samePhone = normalizedPhoneLocal(guest.phone).length >= 7
+            && normalizedPhoneLocal(guest.phone) === normalizedPhoneLocal(data.phone);
+          const sameEmail = email && String(guest.email || "").trim().toLowerCase() === email;
+          return sameName && (samePhone || sameEmail);
+        }) || null;
       }
 
+      const [guestMatches] = await db.execute("SELECT * FROM guests WHERE wedding_id=? LIMIT 500", [rows[0].id]);
+
       if (existing) {
-        const merged = {
-          full_name: data.full_name || existing.full_name,
-          email: data.email || existing.email,
-          phone: data.phone || existing.phone,
-          address_line: data.address_line || existing.address_line,
-          postal_code: data.postal_code || existing.postal_code,
-          city: data.city || existing.city,
-          country: data.country || existing.country,
-          status: data.status,
-          party_size: data.party_size,
-          message: data.message || existing.message,
-        };
         await db.execute(
           `UPDATE guests SET full_name=?,email=?,phone=?,address_line=?,postal_code=?,city=?,country=?,status=?,party_size=?,message=?,source='link' WHERE id=? AND wedding_id=? AND owner_id=?`,
-          [merged.full_name, merged.email, merged.phone, merged.address_line, merged.postal_code, merged.city, merged.country, merged.status, merged.party_size, merged.message, existing.id, rows[0].id, rows[0].owner_id],
+          [data.full_name, data.email, data.phone, data.address_line, data.postal_code, data.city, data.country, data.status, data.party_size, data.message, existing.id, rows[0].id, rows[0].owner_id],
         );
         const [saved] = await db.execute("SELECT * FROM guests WHERE id=? AND wedding_id=? LIMIT 1", [existing.id, rows[0].id]);
-        return res.json({ guest: formatGuest(saved[0]), updated: true });
+        return res.json({ guest: formatPublicGuest(saved[0]), updated: true });
       }
 
       const guestId = crypto.randomUUID();
-      await db.execute(
-        "INSERT INTO guests (id,wedding_id,owner_id,full_name,email,phone,address_line,postal_code,city,country,status,party_size,message,invite_token,source) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?, 'link')",
-        [guestId, rows[0].id, rows[0].owner_id, data.full_name, data.email, data.phone, data.address_line, data.postal_code, data.city, data.country, data.status, data.party_size, data.message, crypto.randomUUID()],
-      );
+      let insertToken = responseToken;
+      try {
+        await db.execute(
+          "INSERT INTO guests (id,wedding_id,owner_id,full_name,email,phone,address_line,postal_code,city,country,status,party_size,message,invite_token,source) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?, 'link')",
+          [guestId, rows[0].id, rows[0].owner_id, data.full_name, data.email, data.phone, data.address_line, data.postal_code, data.city, data.country, data.status, data.party_size, data.message, insertToken],
+        );
+      } catch (error) {
+        if (error?.code !== "ER_DUP_ENTRY") throw error;
+        insertToken = crypto.randomUUID();
+        await db.execute(
+          "INSERT INTO guests (id,wedding_id,owner_id,full_name,email,phone,address_line,postal_code,city,country,status,party_size,message,invite_token,source) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?, 'link')",
+          [guestId, rows[0].id, rows[0].owner_id, data.full_name, data.email, data.phone, data.address_line, data.postal_code, data.city, data.country, data.status, data.party_size, data.message, insertToken],
+        );
+      }
       const [saved] = await db.execute("SELECT * FROM guests WHERE id=? AND wedding_id=? LIMIT 1", [guestId, rows[0].id]);
-      res.status(201).json({ guest: formatGuest(saved[0]), updated: false });
+      res.status(201).json({ guest: formatPublicGuest(saved[0]), updated: false });
     } catch (error) { next(error); }
   });
 

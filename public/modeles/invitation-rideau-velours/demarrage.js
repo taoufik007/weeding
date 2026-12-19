@@ -12,12 +12,50 @@
   });
   document.title = 'Mariage de ' + (K.n1 || '') + ' & ' + (K.n2 || '');
 
-  // Photo des mariés : images/photo-maries.jpg (facultative)
-  Array.prototype.forEach.call(document.querySelectorAll('.slot[data-photo]'), function (slot) {
-    var img = new Image();
-    img.className = 'photo'; img.alt = 'Les mariés';
-    img.onload = function () { slot.appendChild(img); };
-    img.src = 'images/' + slot.getAttribute('data-photo');
+  var photoSlot = document.querySelector('.slot[data-photo="photo-maries.jpg"]');
+  if (photoSlot && !photoSlot.querySelector('img.photo')) {
+    var defaultPhoto = new Image();
+    defaultPhoto.className = 'photo';
+    defaultPhoto.alt = 'Photo des mariés';
+    defaultPhoto.src = '/img/maries.webp';
+    photoSlot.appendChild(defaultPhoto);
+  }
+
+  function toParisDateTime(dateValue, timeValue) {
+    var dateMatch = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(dateValue || ''));
+    var timeMatch = /^(\d{1,2})\s*(?:h|:)\s*(\d{2})(?::\d{2})?$/i.exec(String(timeValue || '15:30').trim());
+    if (!dateMatch || !timeMatch) return '';
+
+    var year = Number(dateMatch[1]), month = Number(dateMatch[2]), day = Number(dateMatch[3]);
+    var hour = Number(timeMatch[1]), minute = Number(timeMatch[2]);
+    if (month < 1 || month > 12 || day < 1 || day > 31 || hour > 23 || minute > 59) return '';
+    var calendarDate = new Date(Date.UTC(year, month - 1, day));
+    if (calendarDate.getUTCFullYear() !== year || calendarDate.getUTCMonth() !== month - 1 || calendarDate.getUTCDate() !== day) return '';
+
+    var target = Date.UTC(year, month - 1, day, hour, minute);
+    var instant = target;
+    var formatter = new Intl.DateTimeFormat('en-GB', {
+      timeZone: 'Europe/Paris', year: 'numeric', month: '2-digit', day: '2-digit',
+      hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23'
+    });
+
+    for (var attempt = 0; attempt < 3; attempt++) {
+      var parts = {};
+      formatter.formatToParts(new Date(instant)).forEach(function (part) { parts[part.type] = part.value; });
+      var localAsUtc = Date.UTC(Number(parts.year), Number(parts.month) - 1, Number(parts.day), Number(parts.hour), Number(parts.minute), Number(parts.second));
+      var corrected = instant + target - localAsUtc;
+      if (corrected === instant) break;
+      instant = corrected;
+    }
+    return new Date(instant).toISOString();
+  }
+
+  window.addEventListener('message', function (event) {
+    if (event.data?.type !== 'unique-invite-live-update') return;
+    var wedding = event.data.wedding || {};
+    var dateTime = toParisDateTime(wedding.wedding_date, wedding.ceremony_time);
+    K.dateMariage = dateTime;
+    if (window.MOTEUR && typeof window.MOTEUR.refresh === 'function') window.MOTEUR.refresh();
   });
 
   // Mise à l'échelle de la scène 390 × 844
@@ -27,17 +65,9 @@
 
   var comp = window.MOTEUR.start(window.Component, {});
 
-  // Envoi des réponses (facultatif) : adresse dans config.js -> rsvp.adresseReponses
-  var url = C.rsvp && C.rsvp.adresseReponses;
-  if (url) {
+  var slug = new URLSearchParams(window.location.search).get('slug') || '';
+  if (slug) {
     var submit = comp.submit.bind(comp);
-    comp.submit = function (e) {
-      submit(e);
-      var s = comp.state;
-      if (!s.rSent) return;
-      fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
-        body: JSON.stringify({ nom: s.rName || '', email: s.rMail || '', presence: s.rAtt || '', message: s.rMsg || '' }) })
-        .catch(function () { comp.setState({ rSent: false, rErr: 'L’envoi n’a pas abouti. Vérifiez votre connexion et réessayez.' }); });
-    };
+    comp.submit = function (e) { submit(e); };
   }
 })();

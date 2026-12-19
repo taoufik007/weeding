@@ -3,6 +3,7 @@
 
   var config = null;
   var configUrl = new URL('config.json', document.baseURI);
+  var urlParams = new URLSearchParams(location.search);
 
   function jsonObject(value) {
     return value && typeof value === 'object' && !Array.isArray(value) ? value : {};
@@ -42,6 +43,7 @@
       if (!rawKey) return;
 
       var key = rawKey;
+      if (key === 'c.rsvpBy') return;
       var listField = (configData.fields || []).find(function (field) {
         if (field.type !== 'list') return false;
         var prefix = field.legacyDomPrefix || field.domKey;
@@ -173,6 +175,11 @@
 
   function applyWedding(wedding) {
     if (!config || !wedding) return;
+    if (urlParams.get('slug')) {
+      document.documentElement.classList.remove('waiting-for-wedding');
+      var stage = document.getElementById('stage');
+      if (stage) stage.classList.add('ready-for-wedding');
+    }
     var settings = jsonObject(wedding.model_settings);
     var customTexts = Object.assign({}, jsonObject(settings.custom_texts));
 
@@ -198,6 +205,31 @@
         if (field.runtimeKey) setNested(window.INVITATION || (window.INVITATION = {}), field.runtimeKey, value);
       }
     });
+
+    if (config.modelId === 'classique') {
+      var weddingDate = String(wedding.wedding_date || '').trim();
+      var ceremonyTime = String(wedding.ceremony_time || '15:30').trim().toLowerCase().replace(/\s/g, '').replace(/h/, ':');
+      if (/^\d{1,2}:\d{2}$/.test(ceremonyTime)) {
+        var timeParts = ceremonyTime.split(':');
+        ceremonyTime = String(timeParts[0]).padStart(2, '0') + ':' + timeParts[1];
+      } else {
+        ceremonyTime = '15:30';
+      }
+      var countdownDate = /^\d{4}-\d{2}-\d{2}$/.test(weddingDate)
+        ? weddingDate + 'T' + ceremonyTime + ':00+02:00'
+        : '';
+      setNested(window.INVITATION || (window.INVITATION = {}), 'dateMariage', countdownDate);
+    }
+
+    if (config.modelId === 'invitation-rideau-perles') {
+      var modelValues = jsonObject(jsonObject(settings.models)[config.modelId]);
+      var welcomeText = Object.prototype.hasOwnProperty.call(modelValues, 'welcome_message')
+        ? String(modelValues.welcome_message || '')
+        : 'Entourés de ceux que nous aimons, nous célébrerons notre union et serions heureux de vous compter parmi nous.';
+      customTexts['welcome.message'] = welcomeText;
+      var welcomeElement = document.querySelector('[data-t="welcome.message"]');
+      if (welcomeElement) welcomeElement.textContent = welcomeText;
+    }
 
     window.__UNIQUE_INVITE_CUSTOM_TEXTS = customTexts;
 
@@ -229,9 +261,9 @@
       if (Object.prototype.hasOwnProperty.call(aliases, key)) element.textContent = aliases[key];
     });
 
-    document.querySelectorAll('[data-t]').forEach(function (element) {
-      var key = element.getAttribute('data-t');
-      if (Object.prototype.hasOwnProperty.call(customTexts, key)) element.textContent = customTexts[key];
+    document.querySelectorAll('[data-t],[data-bind]').forEach(function (element) {
+      var key = element.getAttribute('data-t') || element.getAttribute('data-bind');
+      if (key !== 'c.rsvpBy' && Object.prototype.hasOwnProperty.call(customTexts, key)) element.textContent = customTexts[key];
     });
 
     var photos = jsonObject(settings.photos);
@@ -241,8 +273,11 @@
       var key = photo ? photo.key : oldKey;
       var oldImage = slot.querySelector('img[data-live-photo]');
       if (oldImage) oldImage.remove();
-      var photoData = photos[key] || (photo && photo.oldKey ? photos[photo.oldKey] : '') || photos[oldKey];
-      if (photoData) {
+      var photoData = photos[key] || photos[oldKey] || (photo && photo.oldKey ? photos[photo.oldKey] : '') || photos.venue_photo || photos['photo-lieu.jpg'];
+      var photoTarget = slot.querySelector('img[data-photo-target]');
+      if (photoTarget) {
+        photoTarget.src = photoData || photoTarget.getAttribute('data-default-src') || '';
+      } else if (photoData) {
         var image = new Image();
         image.className = 'photo';
         image.dataset.livePhoto = 'true';
@@ -251,6 +286,55 @@
         slot.appendChild(image);
       }
     });
+
+    if (config.modelId === 'invitation-rideau-perles') {
+      var scheduleRows = Array.isArray(wedding.schedule) ? wedding.schedule.slice(0, 40) : [];
+      var container = document.getElementById('programme-list');
+      if (!container) {
+        var daySection = document.querySelector('section[data-sec="day"]');
+        if (daySection) {
+          container = document.createElement('div');
+          container.id = 'programme-list';
+          container.style.cssText = 'margin-top:26px;width:100%';
+          daySection.appendChild(container);
+        }
+      }
+      if (container) {
+        container.innerHTML = '';
+        scheduleRows.forEach(function (row) {
+          var rowElement = document.createElement('div');
+          rowElement.setAttribute('data-generated-programme-row', 'true');
+          rowElement.style.cssText = 'display:grid;grid-template-columns:96px minmax(0,1fr);column-gap:14px;padding:18px 4px;border-top:1px solid #e3dfd3;text-align:left';
+
+          var timeElement = document.createElement('div');
+          timeElement.style.cssText = 'font-family:Cormorant Garamond,serif;font-weight:500;text-transform:uppercase;letter-spacing:.18em;font-size:13px;line-height:22px;color:#a3a393';
+          timeElement.dataset.inviteKey = 'programme.' + row.id + '.0';
+          timeElement.setAttribute('data-t', 'programme.' + row.id + '.0');
+          timeElement.textContent = row.time || '';
+
+          var content = document.createElement('div');
+          var titleElement = document.createElement('div');
+          titleElement.style.cssText = 'font-family:Cormorant Garamond,serif;font-weight:500;font-variant:small-caps;letter-spacing:.04em;font-size:21px;line-height:24px;color:#4f5538';
+          titleElement.dataset.inviteKey = 'programme.' + row.id + '.1';
+          titleElement.setAttribute('data-t', 'programme.' + row.id + '.1');
+          titleElement.textContent = row.title || '';
+
+          var descriptionElement = document.createElement('div');
+          descriptionElement.style.cssText = 'margin-top:4px;font-family:Cormorant Garamond,serif;font-weight:500;font-size:16px;line-height:21px;color:#7f8170';
+          descriptionElement.dataset.inviteKey = 'programme.' + row.id + '.2';
+          descriptionElement.setAttribute('data-t', 'programme.' + row.id + '.2');
+          descriptionElement.textContent = row.description || '';
+
+          content.appendChild(titleElement);
+          content.appendChild(descriptionElement);
+          rowElement.appendChild(timeElement);
+          rowElement.appendChild(content);
+          container.appendChild(rowElement);
+        });
+        var daySection = document.querySelector('section[data-sec="day"]');
+        if (daySection) daySection.hidden = scheduleRows.length === 0;
+      }
+    }
 
     setupEditable(config, wedding);
     if (window.MOTEUR && typeof window.MOTEUR.refresh === 'function') window.MOTEUR.refresh();
@@ -264,6 +348,17 @@
     .then(function (value) {
       config = value;
       window.UNIQUE_INVITE_MODEL_CONFIG = config;
+      if (config.modelId === 'invitation-rideau-perles' && !urlParams.get('slug')) {
+        var initialSchedule = null;
+        if (urlParams.get('schedule')) {
+          try { initialSchedule = JSON.parse(urlParams.get('schedule')); } catch (error) {}
+        } else if (urlParams.get('mode') === 'public') {
+          var scheduleField = (config.fields || []).find(function (field) { return field.type === 'schedule'; });
+          initialSchedule = scheduleField && scheduleField.default;
+        }
+        if (Array.isArray(initialSchedule)) applyWedding({ schedule: initialSchedule, model_settings: {} });
+      }
+      window.parent.postMessage({ type: 'unique-invite-ready', modelId: config.modelId }, '*');
       window.addEventListener('message', function (event) {
         if (!event.data || event.data.type !== 'unique-invite-live-update') return;
         applyWedding(event.data.wedding);

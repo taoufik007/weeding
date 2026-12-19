@@ -10,6 +10,13 @@ export const Route = createFileRoute("/_authed/admin/orders")({
   component: PackageOrdersPage,
 });
 
+const PAYMENT_METHOD_LABELS = {
+  gumroad: "Gumroad · paiement en ligne",
+  whatsapp_transfer: "Virement via WhatsApp",
+  callback: "Rappel par l’équipe",
+  unknown: "Non renseigné",
+};
+
 function PackageOrdersPage() {
   const { user } = useAuth();
   const [orders, setOrders] = useState(null);
@@ -137,6 +144,13 @@ function PackageOrdersPage() {
     const date = new Date(`${String(value).replace(" ", "T")}Z`);
     return new Intl.DateTimeFormat("fr-FR", { dateStyle: "medium", timeStyle: "short", timeZone: "UTC" }).format(date);
   };
+  const sales = (accounts || []).filter((account) =>
+    account.role !== "admin"
+    && account.account_status === "approved"
+    && account.order_status === "approved"
+    && account.order_id,
+  );
+  const salesByMethod = (method) => sales.filter((account) => (account.payment_method || "unknown") === method);
 
   return (
     <main className="mx-auto w-full max-w-6xl px-5 py-12 sm:px-8 sm:py-16 lg:px-10">
@@ -155,7 +169,46 @@ function PackageOrdersPage() {
       <div className="mt-7 flex gap-1 border-b border-border" role="tablist" aria-label="Gestion des comptes">
         <button type="button" role="tab" aria-selected={view === "orders"} onClick={() => setView("orders")} className={`border-b-2 px-4 py-3 text-[13px] ${view === "orders" ? "border-accent text-foreground" : "border-transparent text-muted-foreground"}`}>Demandes ({orders?.length ?? "…"})</button>
         <button type="button" role="tab" aria-selected={view === "accounts"} onClick={() => setView("accounts")} className={`border-b-2 px-4 py-3 text-[13px] ${view === "accounts" ? "border-accent text-foreground" : "border-transparent text-muted-foreground"}`}>Comptes ({accounts?.length ?? "…"})</button>
+        <button type="button" role="tab" aria-selected={view === "sales"} onClick={() => setView("sales")} className={`border-b-2 px-4 py-3 text-[13px] ${view === "sales" ? "border-accent text-foreground" : "border-transparent text-muted-foreground"}`}>Ventes ({accounts === null ? "…" : sales.length})</button>
       </div>
+
+      {view === "sales" && (
+        <section role="tabpanel" aria-label="Ventes approuvées">
+          <p className="py-4 text-[12px] text-muted-foreground">Une vente correspond à un compte client dont le compte et la commande sont approuvés.</p>
+          {accounts === null ? (
+            <p className="py-10 text-[14px] text-muted-foreground">Chargement des ventes…</p>
+          ) : (
+            <>
+              <dl className="grid grid-cols-2 border-y border-border sm:grid-cols-4">
+                <div className="border-b border-border px-3 py-4 sm:border-b-0 sm:border-r"><dt className="text-[11px] uppercase tracking-[0.12em] text-muted-foreground">Total approuvé</dt><dd className="mt-1 text-[24px] font-medium">{sales.length}</dd></div>
+                <div className="border-b border-border px-3 py-4 sm:border-b-0 sm:border-r"><dt className="text-[11px] uppercase tracking-[0.12em] text-muted-foreground">Gumroad</dt><dd className="mt-1 text-[24px] font-medium">{salesByMethod("gumroad").length}</dd></div>
+                <div className="border-b border-border px-3 py-4 sm:border-b-0 sm:border-r"><dt className="text-[11px] uppercase tracking-[0.12em] text-muted-foreground">Virement WhatsApp</dt><dd className="mt-1 text-[24px] font-medium">{salesByMethod("whatsapp_transfer").length}</dd></div>
+                <div className="px-3 py-4"><dt className="text-[11px] uppercase tracking-[0.12em] text-muted-foreground">Rappel équipe</dt><dd className="mt-1 text-[24px] font-medium">{salesByMethod("callback").length}</dd></div>
+              </dl>
+              {sales.length === 0 ? (
+                <p className="py-12 text-[14px] text-muted-foreground">Aucun compte client approuvé pour le moment.</p>
+              ) : (
+                <div className="overflow-x-auto">
+                  <table className="w-full min-w-[680px] border-collapse text-left text-[12px]">
+                    <thead><tr className="border-b border-border text-[10px] uppercase tracking-[0.1em] text-muted-foreground"><th className="py-3 pr-4 font-medium">Client</th><th className="py-3 pr-4 font-medium">Pack</th><th className="py-3 pr-4 font-medium">Paiement</th><th className="py-3 pr-4 font-medium">Approuvé le</th><th className="py-3 font-medium">Compte</th></tr></thead>
+                    <tbody className="divide-y divide-border">
+                      {sales.map((account) => (
+                        <tr key={account.order_id}>
+                          <td className="py-3 pr-4"><span className="block font-medium">{account.name}</span><span className="text-muted-foreground">{account.email}</span></td>
+                          <td className="py-3 pr-4">{account.package_name}</td>
+                          <td className="py-3 pr-4">{PAYMENT_METHOD_LABELS[account.payment_method] || PAYMENT_METHOD_LABELS.unknown}</td>
+                          <td className="py-3 pr-4">{formatDate(account.approved_at || account.order_created_at)}</td>
+                          <td className="py-3">{account.account_status === "approved" ? "Approuvé" : "En attente"}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </>
+          )}
+        </section>
+      )}
 
       {view === "orders" && (
         <section role="tabpanel">
@@ -176,7 +229,7 @@ function PackageOrdersPage() {
                       <p className="mt-1 text-muted-foreground">Accès : {order.duration_months} mois</p>
                       <p className="mt-1 text-muted-foreground">Modèle : {order.model_id}</p>
                     </div>
-                    <p className="text-[12px] text-muted-foreground">Code vérifié par {order.verification_method === "whatsapp" ? "WhatsApp" : "e-mail"}<br />Reçue le {formatDate(order.created_at)}</p>
+                    <p className="text-[12px] text-muted-foreground">Paiement : {PAYMENT_METHOD_LABELS[order.payment_method] || PAYMENT_METHOD_LABELS.callback}<br />Code vérifié par {order.verification_method === "whatsapp" ? "WhatsApp" : "e-mail"}<br />Reçue le {formatDate(order.created_at)}</p>
                   </div>
                   <div className="flex gap-2">
                     <button type="button" disabled={busyId === order.id} onClick={() => decide(order.id, "approve")} className="inline-flex h-10 items-center gap-2 rounded-sm bg-[#173a2d] px-4 text-[12px] text-white transition-opacity hover:opacity-85 disabled:opacity-50"><Check className="h-4 w-4" aria-hidden="true" />Approuver</button>
@@ -215,7 +268,7 @@ function PackageOrdersPage() {
                       <p className="mt-1 text-muted-foreground">Créé le {formatDate(account.created_at)}</p>
                     </div>
                     <div className="text-[12px] text-muted-foreground">
-                      {account.package_name ? <><p className="text-foreground">{account.package_name} · {Number(account.price_mad).toLocaleString("fr-FR")} DH</p><p className="mt-1">Durée : {account.duration_months} mois</p><p className="mt-1">{account.access_expires_at ? `Expire le ${formatDate(account.access_expires_at)}` : "Accès en attente d’approbation"}</p></> : <p>Aucun pack associé</p>}
+                      {account.package_name ? <><p className="text-foreground">{account.package_name} · {Number(account.price_mad).toLocaleString("fr-FR")} DH</p><p className="mt-1">Durée : {account.duration_months} mois</p><p className="mt-1">{account.access_expires_at ? `Expire le ${formatDate(account.access_expires_at)}` : "Accès en attente d’approbation"}</p>{account.payment_method && <p className="mt-1">Paiement : {PAYMENT_METHOD_LABELS[account.payment_method] || PAYMENT_METHOD_LABELS.callback}</p>}</> : <p>Aucun pack associé</p>}
                     </div>
                   </div>
                   {account.role !== "admin" && (

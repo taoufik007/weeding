@@ -520,7 +520,7 @@ class Component extends DCLogic {
       // révélation
       medPE: revealed ? 'none' : 'auto', medHintO: revealed || st.scratching ? 0 : 1,
       m0O: med[0] ? 1 : 0.0, m1O: med[1] ? 1 : 0.0, m2O: med[2] ? 1 : 0.0,
-      revealed: revealed, notRevealed: !revealed, marriedO: revealed ? 1 : 0, marriedY: revealed ? 0 : 10,
+      revealed: revealed, notRevealed: !revealed, 'reveal-min-height': revealed ? '520px' : '720px', marriedO: revealed ? 1 : 0, marriedY: revealed ? 0 : 10,
       gateO: !revealed && (st.scratching || seenRaw.reveal) ? 1 : 0,
       // compte à rebours
       cdD: dash || '' + dd, cdH: dash || pad(hh), cdM: dash || pad(mm), cdS: dash || pad(ss),
@@ -563,7 +563,6 @@ window.addEventListener('message', function (event) {
       COUPLE.month = new Intl.DateTimeFormat('fr-FR', { month: 'short', timeZone: 'UTC' }).format(day).replace(/./, function (value) { return value.toUpperCase(); });
       COUPLE.year = String(day.getUTCFullYear());
       COUPLE.dateLong = new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }).format(day);
-      COUPLE.dateMariage = wedding.wedding_date + 'T' + (wedding.ceremony_time || '15:30').replace(/h/, ':') + ':00+01:00';
     }
   } else {
     COUPLE.day = ''; COUPLE.month = ''; COUPLE.year = ''; COUPLE.dateLong = ''; COUPLE.dateMariage = '';

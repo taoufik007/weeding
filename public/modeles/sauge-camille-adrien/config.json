@@ -3,6 +3,7 @@
   "modelId": "sauge-camille-adrien",
   "name": "Sauge",
   "dimensions": { "width": 390, "height": 844 },
+  "features": { "rsvp": true, "rsvpFields": ["full_name","email","phone","address_line","postal_code","city","country","status","party_size","message"] },
   "sections": {
     "hero": { "label": "Couverture", "optional": false },
     "countdown": { "label": "Compte à rebours", "optional": false },
@@ -21,18 +22,18 @@
     { "key": "bismillah", "domKey": "bismillah", "runtimeKey": "bismillah", "storage": "model", "type": "textarea", "label": "Bismillah", "section": "hero", "direction": "rtl", "language": "ar", "maxLength": 500, "required": false, "default": "بسم الله الرحمن الرحيم" },
     { "key": "wedding_date", "domKey": "date", "runtimeKey": "date", "storage": "wedding", "type": "date", "label": "Date", "section": "countdown", "maxLength": 10, "required": true, "default": "23 mars 2027" },
     { "key": "ceremony_time", "domKey": "horaireEtVille", "runtimeKey": "horaireEtVille", "storage": "wedding", "type": "text", "label": "Heure", "section": "countdown", "maxLength": 40, "required": false, "default": "À partir de 19 h 00 · Salé" },
-    { "key": "venue_name", "domKey": "lieu.nom", "runtimeKey": "lieu.nom", "storage": "wedding", "type": "text", "label": "Lieu", "section": "venue", "maxLength": 120, "required": true, "default": "[Nom de la salle]" },
+    { "key": "venue_name", "domKey": "lieu.nom", "runtimeKey": "lieu.nom", "storage": "wedding", "type": "text", "label": "Lieu", "section": "venue", "maxLength": 120, "required": true, "default": "Palais des Congrès" },
     { "key": "venue_city", "domKey": "lieu.ville", "runtimeKey": "lieu.ville", "storage": "wedding", "type": "text", "label": "Ville", "section": "venue", "maxLength": 80, "required": true, "default": "Salé" },
-    { "key": "venue_address", "domKey": "lieu.adresse", "runtimeKey": "lieu.adresse", "storage": "wedding", "type": "text", "label": "Adresse", "section": "venue", "maxLength": 255, "required": false, "default": "[Adresse]" },
-    { "key": "dress_code", "domKey": "infos.tenue", "runtimeKey": "infos.tenue", "storage": "wedding", "type": "text", "label": "Dress code", "section": "dress", "maxLength": 180, "required": false, "default": "[Tenue souhaitee]" },
-    { "key": "dress_code_note", "domKey": "infos.bonASavoir", "runtimeKey": "infos.bonASavoir", "storage": "model", "type": "textarea", "label": "Informations pratiques", "section": "dress", "maxLength": 500, "required": false, "default": "[Parking, hebergements, navette...]" },
+    { "key": "venue_address", "domKey": "lieu.adresse", "runtimeKey": "lieu.adresse", "storage": "wedding", "type": "text", "label": "Adresse", "section": "venue", "maxLength": 255, "required": false, "default": "Salé, Maroc" },
+    { "key": "dress_code", "domKey": "infos.tenue", "runtimeKey": "infos.tenue", "storage": "wedding", "type": "text", "label": "Dress code", "section": "dress", "maxLength": 180, "required": false, "default": "Tenue élégante" },
+    { "key": "dress_code_note", "domKey": "infos.bonASavoir", "runtimeKey": "infos.bonASavoir", "storage": "model", "type": "textarea", "label": "Informations pratiques", "section": "dress", "maxLength": 500, "required": false, "default": "Parking disponible, navette depuis Salé et hébergements à proximité." },
     { "key": "verse_arabic", "domKey": "verset.arabe", "runtimeKey": "verset.arabe", "storage": "model", "type": "textarea", "label": "Verset arabe", "section": "families", "direction": "rtl", "language": "ar", "maxLength": 500, "required": false, "default": "وَمِنْ آيَاتِهِ أَنْ خَلَقَ لَكُم مِّنْ أَنفُسِكُمْ أَزْوَاجًا" },
     { "key": "closing_message", "domKey": "fin.amour", "runtimeKey": "fin.amour", "storage": "model", "type": "text", "label": "Formule de clôture", "section": "footer", "maxLength": 500, "required": false, "default": "Avec tout notre amour," },
     {
       "key": "schedule", "domKey": "programme", "runtimeKey": "programme.etapes", "storage": "wedding", "type": "schedule", "label": "Programme", "section": "programme", "legacyDomPrefix": "programme.etapes", "maxItems": 40, "required": false,
       "default": [
-        { "id": "kawtar-default-1", "time": "19 h 00", "title": "Accueil des invités", "description": "Thé, douceurs et premiers sourires." },
-        { "id": "kawtar-default-2", "time": "[heure]", "title": "Entrée des mariés", "description": "Le moment tant attendu." }
+        { "id": "kawtar-default-1", "time": "19 h 00", "title": "Accueil des invités", "description": "Thé à la menthe, douceurs et premiers sourires." },
+        { "id": "kawtar-default-2", "time": "19 h 30", "title": "Entrée des mariés", "description": "Le moment tant attendu." }
       ],
       "rowFields": [
         { "key": "time", "label": "Heure", "maxLength": 40, "required": false },

@@ -48,11 +48,7 @@ window.INVITATION = {
   },
 
   // ── Formulaire de réponse ─────────────────────────────────────────
-  rsvp: {
-    // Adresse qui reçoit les réponses (laisser vide = rien n'est envoyé).
-    // Ex. un formulaire Formspree : 'https://formspree.io/f/abcdwxyz'
-    adresseReponses: ''
-  },
+  rsvp: {},
 
   // ── Son ───────────────────────────────────────────────────────────
   //    Boîte à musique jouée par le navigateur à l'ouverture du rideau

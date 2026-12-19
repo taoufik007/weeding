@@ -46,6 +46,8 @@ La vérification WhatsApp nécessite un numéro WhatsApp Business Cloud API, un 
 
 L’espace administrateur (`/admin/orders`) permet de consulter les demandes et tous les comptes, d’approuver ou refuser les commandes, de bloquer ou réactiver un accès et de promouvoir un compte approuvé. La durée du pack démarre à l’approbation; une fois expirée, la connexion est refusée. Un administrateur peut aussi inviter un autre administrateur par e-mail, qui choisit son mot de passe via un lien à usage unique. Pour créer le premier administrateur, attribuez le rôle `admin` à un compte approuvé dans MariaDB.
 
+À la dernière étape d’inscription, Basic (36 €), Standard (57,50 €) et Premium (100 €) proposent chacun leur checkout Gumroad; le virement WhatsApp et le rappel sous 30 minutes restent disponibles avec validation manuelle. Pour activer automatiquement les commandes Gumroad, configurez le Ping vers `https://<domaine-api>/api/webhooks/gumroad`, activez la signature des Pings dans Gumroad, puis définissez `GUMROAD_PING_SECRET` et les trois identifiants produit `GUMROAD_*_PRODUCT_ID` côté serveur. L’API n’active un compte qu’après un Ping signé qui correspond au produit et au pack commandé. N’utilisez jamais le retour du navigateur comme preuve de paiement.
+
 ## Vérification
 
 ```sh

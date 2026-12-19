@@ -3,6 +3,7 @@
   "modelId": "classique",
   "name": "Sarah-Yanis dentelle",
   "dimensions": { "width": 390, "height": 844 },
+  "features": { "rsvp": true, "rsvpFields": ["full_name","email","phone","address_line","postal_code","city","country","status","party_size","message"] },
   "sections": { "hero": { "label": "Couverture", "optional": false }, "countdown": { "label": "Compte à rebours", "optional": false }, "venue": { "label": "Lieu", "optional": false }, "programme": { "label": "La journée", "optional": false, "dynamic": true }, "gift": { "label": "Cadeau", "optional": true }, "rsvp": { "label": "RSVP", "optional": false, "untouched": true } },
   "fields": [
     { "key": "partner_one", "domKey": "prenom1", "runtimeKey": "prenom1", "storage": "wedding", "type": "text", "label": "Prénom 1", "section": "hero", "maxLength": 80, "required": true, "default": "Sarah" },
@@ -11,12 +12,21 @@
     { "key": "ceremony_time", "domKey": "dateLongue", "runtimeKey": "dateMariage", "storage": "wedding", "type": "text", "label": "Heure", "section": "countdown", "maxLength": 40, "required": false, "default": "15 h 30" },
     { "key": "venue_name", "domKey": "lieu", "runtimeKey": "lieu", "storage": "wedding", "type": "text", "label": "Lieu", "section": "venue", "maxLength": 120, "required": true, "default": "Domaine de Kerlann" },
     { "key": "venue_city", "domKey": "ville", "runtimeKey": "ville", "storage": "wedding", "type": "text", "label": "Ville", "section": "venue", "maxLength": 80, "required": true, "default": "Carnac · Morbihan" },
-    { "key": "venue_address", "domKey": "lieuSection.description", "runtimeKey": "lieuSection.description", "storage": "wedding", "type": "text", "label": "Adresse", "section": "venue", "maxLength": 255, "required": false, "default": "[Quelques mots sur le lieu.]" },
+    { "key": "venue_address", "domKey": "lieuSection.description", "runtimeKey": "lieuSection.description", "storage": "wedding", "type": "textarea", "label": "Adresse complète", "section": "venue", "maxLength": 255, "required": false, "default": "Domaine de Kerlann, 5 chemin des Tilleuls, 56340 Carnac." },
+    { "key": "blessing_line_one", "domKey": "benediction.0", "runtimeKey": "benediction.0", "storage": "model", "type": "text", "label": "Première ligne de bénédiction", "section": "hero", "maxLength": 120, "required": false, "default": "Avec la bénédiction" },
+    { "key": "blessing_line_two", "domKey": "benediction.1", "runtimeKey": "benediction.1", "storage": "model", "type": "text", "label": "Deuxième ligne de bénédiction", "section": "hero", "maxLength": 120, "required": false, "default": "de leurs familles" },
     { "key": "intro", "domKey": "intro", "runtimeKey": "intro", "storage": "model", "type": "textarea", "label": "Introduction", "section": "hero", "maxLength": 500, "required": false, "default": "Sarah & Yanis ont le bonheur de vous convier à leur mariage." },
-    { "key": "gift_phrase", "domKey": "cadeau.phrase", "runtimeKey": "cadeau.phrase", "storage": "model", "type": "textarea", "label": "Texte du cadeau", "section": "gift", "maxLength": 500, "required": false, "default": "Votre présence est notre plus beau cadeau." },
+    { "key": "venue_title", "domKey": "lieuSection.titre", "runtimeKey": "lieuSection.titre", "storage": "model", "type": "text", "label": "Titre du lieu", "section": "venue", "maxLength": 120, "required": false, "default": "Le lieu" },
+    { "key": "day_title", "domKey": "journee.titre", "runtimeKey": "journee.titre", "storage": "model", "type": "text", "label": "Titre de la journée", "section": "programme", "maxLength": 120, "required": false, "default": "La journée" },
+    { "key": "day_subtitle_one", "domKey": "journee.sousTitre.0", "runtimeKey": "journee.sousTitre.0", "storage": "model", "type": "text", "label": "Premier sous-titre de la journée", "section": "programme", "maxLength": 180, "required": false, "default": "Une journée à célébrer," },
+    { "key": "day_subtitle_two", "domKey": "journee.sousTitre.1", "runtimeKey": "journee.sousTitre.1", "storage": "model", "type": "text", "label": "Deuxième sous-titre de la journée", "section": "programme", "maxLength": 180, "required": false, "default": "du premier bonjour à la dernière danse." },
+    { "key": "gift_title", "domKey": "cadeau.titre", "runtimeKey": "cadeau.titre", "storage": "model", "type": "text", "label": "Titre du cadeau", "section": "gift", "maxLength": 120, "required": false, "default": "Le cadeau" },
+    { "key": "gift_phrase", "domKey": "cadeau.phrase", "runtimeKey": "cadeau.phrase", "storage": "model", "type": "textarea", "label": "Phrase du cadeau", "section": "gift", "maxLength": 500, "required": false, "default": "Votre présence est notre plus beau cadeau." },
+    { "key": "gift_text", "domKey": "cadeau.texte", "runtimeKey": "cadeau.texte", "storage": "model", "type": "textarea", "label": "Texte du cadeau", "section": "gift", "maxLength": 500, "required": false, "default": "Si vous souhaitez nous gâter, vous pouvez le faire en espèces ou par virement." },
+    { "key": "gift_iban", "domKey": "cadeau.iban", "runtimeKey": "cadeau.iban", "storage": "model", "type": "iban", "label": "IBAN", "section": "gift", "maxLength": 34, "required": false, "default": "FR76 3000 6000 0112 3456 7890 189" },
     { "key": "schedule", "domKey": "journee.etapes", "runtimeKey": "journee.etapes", "storage": "wedding", "type": "schedule", "label": "La journée", "section": "programme", "legacyDomPrefix": "journee.etapes", "maxItems": 40, "required": false,
       "default": [
-        { "id": "dentelle-default-1", "time": "[heure]", "title": "Accueil", "description": "Arrivée des invités et premiers sourires." },
+        { "id": "dentelle-default-1", "time": "15 h 00", "title": "Accueil", "description": "Arrivée des invités et premiers sourires." },
         { "id": "dentelle-default-2", "time": "15 h 30", "title": "Cérémonie", "description": "Le moment de nous dire oui." }
       ],
       "rowFields": [

@@ -18,7 +18,6 @@
   if (query.get("opening_hint")) opening.indice = query.get("opening_hint");
   if (query.get("opening_button")) opening.bouton = query.get("opening_button");
   if (query.get("transport")) invitation.transport = { texte: query.get("transport") };
-  if (query.get("rsvp_address")) invitation.rsvp = { adresseReponses: query.get("rsvp_address") };
   if (query.get("slug")) invitation.rsvpSlug = query.get("slug");
   if (query.get("dress")) dressCode.tenue = query.get("dress");
   if (query.get("dress_note")) dressCode.precisions = query.get("dress_note");
@@ -102,6 +101,54 @@
     });
   }
 
+  function renderRideauProgramme(schedule) {
+    var container = document.getElementById('programme-list');
+    if (!container) {
+      var daySection = document.querySelector('section[data-sec="day"]');
+      if (!daySection) return;
+      container = document.createElement('div');
+      container.id = 'programme-list';
+      container.style.cssText = 'margin-top:26px;width:100%';
+      daySection.appendChild(container);
+    }
+    if (!container) return;
+    var rows = Array.isArray(schedule) ? schedule.slice(0, 40) : [];
+    Array.prototype.forEach.call(container.querySelectorAll('[data-generated-programme-row]'), function (row) { row.remove(); });
+    container.innerHTML = '';
+    rows.forEach(function (row) {
+      var rowElement = document.createElement('div');
+      rowElement.setAttribute('data-generated-programme-row', 'true');
+      rowElement.style.cssText = 'display:grid;grid-template-columns:96px minmax(0,1fr);column-gap:14px;padding:18px 4px;border-top:1px solid #e3dfd3;text-align:left';
+
+      var timeElement = document.createElement('div');
+      timeElement.style.cssText = 'font-family:Cormorant Garamond,serif;font-weight:500;text-transform:uppercase;letter-spacing:.18em;font-size:13px;line-height:22px;color:#a3a393';
+      timeElement.dataset.inviteKey = 'programme.' + row.id + '.0';
+      timeElement.setAttribute('data-t', 'programme.' + row.id + '.0');
+      timeElement.textContent = row.time || '';
+
+      var content = document.createElement('div');
+      var titleElement = document.createElement('div');
+      titleElement.style.cssText = 'font-family:Cormorant Garamond,serif;font-weight:500;font-variant:small-caps;letter-spacing:.04em;font-size:21px;line-height:24px;color:#4f5538';
+      titleElement.dataset.inviteKey = 'programme.' + row.id + '.1';
+      titleElement.setAttribute('data-t', 'programme.' + row.id + '.1');
+      titleElement.textContent = row.title || '';
+
+      var descriptionElement = document.createElement('div');
+      descriptionElement.style.cssText = 'margin-top:4px;font-family:Cormorant Garamond,serif;font-weight:500;font-size:16px;line-height:21px;color:#7f8170';
+      descriptionElement.dataset.inviteKey = 'programme.' + row.id + '.2';
+      descriptionElement.setAttribute('data-t', 'programme.' + row.id + '.2');
+      descriptionElement.textContent = row.description || '';
+
+      content.appendChild(titleElement);
+      content.appendChild(descriptionElement);
+      rowElement.appendChild(timeElement);
+      rowElement.appendChild(content);
+      container.appendChild(rowElement);
+    });
+    var daySection = document.querySelector('section[data-sec="day"]');
+    if (daySection) daySection.hidden = rows.length === 0;
+  }
+
   function applyWedding(wedding) {
     var settings = wedding.model_settings || {};
     var modelId = "invitation-rideau-perles";
@@ -142,7 +189,7 @@
       var photoKey = slot.getAttribute("data-photo") === "photo-lieu.jpg" ? "venue_photo" : slot.getAttribute("data-photo");
       var oldImage = slot.querySelector("img[data-live-photo]");
       if (oldImage) oldImage.remove();
-      var photoData = photos[photoKey] || (photoKey === "venue_photo" ? photos["photo-lieu.jpg"] : "");
+      var photoData = photos[photoKey] || photos["photo-lieu.jpg"] || photos.venue_photo || "";
       if (photoData) {
         var image = new Image();
         image.className = "photo";
@@ -153,41 +200,9 @@
       }
     });
     if (Array.isArray(wedding.schedule)) {
-      var scheduleRows = wedding.schedule.slice(0, 40);
-      invitation.programme = scheduleRows.map(function (row) {
+      invitation.programme = wedding.schedule.slice(0, 40).map(function (row) {
         return [row.time || "", row.title || "", row.description || ""];
       });
-
-      var firstSpan = document.querySelector('[data-t^="programme."]');
-      if (firstSpan) {
-        var firstRow = firstSpan.parentElement ? firstSpan.parentElement.parentElement : null;
-        var container = firstRow ? firstRow.parentElement : null;
-        var existingRows = container ? Array.prototype.filter.call(container.children, function (child) {
-          return !!child.querySelector('[data-t^="programme."]');
-        }) : [];
-
-        scheduleRows.forEach(function (row, index) {
-          var rowElement = existingRows[index];
-          if (!rowElement && existingRows[0]) rowElement = container.appendChild(existingRows[0].cloneNode(true));
-          if (!rowElement) return;
-          rowElement.hidden = false;
-          var fields = rowElement.querySelectorAll('[data-t^="programme."]');
-          Array.prototype.forEach.call(fields, function (field) {
-            var suffix = /\.([012])$/.exec(field.getAttribute("data-t"));
-            if (!suffix) return;
-            var stableKey = "programme." + row.id + "." + suffix[1];
-            field.setAttribute("data-t", stableKey);
-            field.dataset.inviteKey = stableKey;
-            field.textContent = row[suffix[1] === "0" ? "time" : suffix[1] === "1" ? "title" : "description"] || "";
-          });
-        });
-
-        existingRows.forEach(function (row, index) {
-          if (index >= scheduleRows.length) row.hidden = true;
-        });
-        var daySection = document.querySelector('section[data-sec="day"]');
-        if (daySection) daySection.hidden = scheduleRows.length === 0;
-      }
     }
 
     function get(path) {
@@ -213,6 +228,15 @@
     var rsvpElement = document.querySelectorAll('[data-bind="c.rsvpBy"]');
     Array.prototype.forEach.call(rsvpElement, function (element) { element.textContent = couple.rsvpBy; });
 
+    renderRideauProgramme(Array.isArray(wedding.schedule) ? wedding.schedule : []);
+    var welcomeElement = document.querySelector('[data-t="welcome.message"]');
+    if (welcomeElement) {
+      var welcomeText = Object.prototype.hasOwnProperty.call(modelValues, 'welcome_message')
+        ? modelValues.welcome_message
+        : (settings.welcome_message || '');
+      welcomeElement.textContent = welcomeText;
+      welcomeElement.dataset.inviteKey = 'welcome.message';
+    }
     setupEditableText(wedding);
     window.dispatchEvent(new CustomEvent("unique-invite-preview-update", { detail: wedding }));
   }
@@ -222,6 +246,12 @@
   try { initialElements = JSON.parse(query.get("elements") || "{}"); } catch (error) { initialElements = {}; }
   try { initialPhotos = JSON.parse(query.get("photos") || "{}"); } catch (error) { initialPhotos = {}; }
   setupEditableText({ model_settings: { elements: initialElements } });
+  if (schedule && Array.isArray(invitation.programme)) {
+    var initialScheduleRows = invitation.programme.map(function (row, index) {
+      return { id: "initial-" + index, time: row[0] || "", title: row[1] || "", description: row[2] || "" };
+    });
+    window.setTimeout(function () { renderRideauProgramme(initialScheduleRows); }, 0);
+  }
   Array.prototype.forEach.call(document.querySelectorAll(".slot[data-photo]"), function (slot) {
     var photoKey = slot.getAttribute("data-photo");
     if (!initialPhotos[photoKey]) return;
@@ -237,6 +267,12 @@
     if (!event.data || event.data.type !== "unique-invite-live-update") return;
     applyWedding(event.data.wedding);
   });
+
+  window.setTimeout(function () {
+    if (typeof window.parent !== "undefined" && window.parent !== window) {
+      window.parent.postMessage({ type: "unique-invite-programme-ready" }, "*");
+    }
+  }, 100);
 
   window.addEventListener("message", function (event) {
     if (!event.data || event.data.type !== "unique-invite-live-update") return;

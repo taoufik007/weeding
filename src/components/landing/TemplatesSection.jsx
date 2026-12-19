@@ -6,13 +6,13 @@ import { Link } from "@tanstack/react-router";
 /* ------------------------------------------------------------------ */
 
 const MODELS = [
-  { id: "invitation-rideau-perles", src: "/modeles/invitation-rideau-perles/index.html", name: "Rideau de perles", tagline: "Un voile de perles précieuses" },
-  { id: "classique", src: "/modeles/invitation-sarah-yanis-dentelle/index.html", name: "Classique", tagline: "classique" },
+  { id: "invitation-rideau-perles", src: "/modeles/invitation-rideau-perles/index.html?mode=public&showcase=1", name: "Rideau de perles", tagline: "Un voile de perles précieuses" },
+  { id: "classique", src: "/modeles/classique/index.html", name: "Classique", tagline: "classique" },
   { id: "invitation-rideau-velours", src: "/modeles/invitation-rideau-velours/index.html", name: "Rideau de velours", tagline: "Chaleur et texture du velours" },
   { id: "invitation-sceau-arche", src: "/modeles/invitation-sceau-arche/index.html", name: "Sceau d'arche", tagline: "L'élégance d'un sceau de cire" },
   { id: "sarah-yanis", src: "/modeles/sarah-yanis/index.html", name: "Édition minuit", tagline: "Élégance de nuit" },
   { id: "elisa-jhon", src: "/modeles/elisa-jhon/index.html", name: "Édition luxe", tagline: "Raffinement et dorures" },
-  { id: "sauge-camille-adrien", src: "/modeles/invitation-kawtar-ayoub/index.html", name: "Sauge", tagline: "Douceur botanique" },
+  { id: "sauge-camille-adrien", src: "/modeles/sauge-camille-adrien/index.html", name: "Sauge", tagline: "Douceur botanique" },
 ];
 
 // 3 copies pour permettre la boucle infinie sans vide
@@ -124,6 +124,11 @@ function Divider() {
 /* ScaledFrame : modèle rendu en 390×844 puis réduit                  */
 /* ------------------------------------------------------------------ */
 
+function demoModelSrc(src) {
+  const separator = src.includes("?") ? "&" : "?";
+  return `${src}${separator}rsvp_enabled=1`;
+}
+
 function ScaledFrame({ src, title, interactive = false }) {
   const boxRef = useRef(null);
   const [scale, setScale] = useState(0);
@@ -198,7 +203,7 @@ function ModelCard({ model, near, onOpen }) {
           <div className="nl-script absolute inset-0 flex items-center justify-center px-4 text-[1.6rem] leading-tight text-[#e8c987]/35" aria-hidden="true">
             {model.name}
           </div>
-          {mounted && <ScaledFrame src={model.src} title={model.name} />}
+          {mounted && <ScaledFrame src={demoModelSrc(model.src)} title={model.name} />}
         </div>
       </button>
 
@@ -315,7 +320,7 @@ function ModelModal({ model, onClose }) {
       >
         <div className="rounded-[2.1rem] bg-black p-[3px]">
           <div className="relative overflow-hidden rounded-[1.9rem] bg-white" style={{ width: size.w, height: size.h }}>
-            <ScaledFrame src={model.src} title={model.name} interactive />
+            <ScaledFrame src={demoModelSrc(model.src)} title={model.name} interactive />
             <ModelWatermark />
             <div className="pointer-events-none absolute left-1/2 top-2 z-20 h-5 w-20 -translate-x-1/2 rounded-full bg-black/95" aria-hidden="true" />
             <div

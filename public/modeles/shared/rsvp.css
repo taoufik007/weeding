@@ -1,0 +1,315 @@
+body:not(.rsvp-enabled) section[data-sec="rsvp"],
+body:not(.rsvp-enabled) section.rsvp,
+body:not(.rsvp-enabled) .rsvp-sec,
+body:not(.rsvp-enabled) section:has(form#rsvp),
+body:not(.rsvp-enabled) section:has(form.rsvp),
+body:not(.rsvp-enabled) .rsvp-copy,
+body:not(.rsvp-enabled) [data-rsvp-deadline] {
+  display: none !important;
+}
+
+section[data-sec="rsvp"],
+.rsvp-sec,
+[data-rsvp-deadline],
+.rsvp-copy {
+  display: none !important;
+}
+
+body.rsvp-enabled section[data-sec="rsvp"],
+body.rsvp-enabled .rsvp-sec,
+body.rsvp-enabled [data-rsvp-deadline],
+body.rsvp-enabled .rsvp-copy {
+  display: revert !important;
+}
+
+.unique-rsvp-extra-fields,
+.unique-rsvp-contact-row,
+.unique-rsvp-location-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-top: 2px;
+}
+
+.unique-rsvp-contact-row {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 10px;
+  width: 100%;
+}
+
+.unique-rsvp-location-row {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  width: 100%;
+}
+
+.unique-rsvp-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  font: 500 16px Georgia, serif;
+}
+
+.unique-rsvp-field:nth-child(3),
+.unique-rsvp-field:nth-child(6) {
+  grid-column: 1 / -1;
+}
+
+.unique-rsvp-field input {
+  width: 100%;
+  box-sizing: border-box;
+  min-height: 48px;
+  border: 1px solid #d8d4c6;
+  border-radius: 4px;
+  background: #fbfaf6;
+  padding: 10px 12px;
+  color: inherit;
+  font-size: 16px;
+}
+
+body.rsvp-enabled #pr-phone-row {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: stretch !important;
+  width: 100% !important;
+  max-width: 100% !important;
+  gap: 8px !important;
+}
+
+body.rsvp-enabled .standard-phone-row {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: stretch !important;
+  width: 100% !important;
+  gap: 8px !important;
+}
+
+body.rsvp-enabled .standard-phone-row {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: stretch !important;
+  width: 100% !important;
+  gap: 8px !important;
+}
+
+body.rsvp-enabled label[for="pr-phone"],
+body.rsvp-enabled label[for="rs-phone"],
+body.rsvp-enabled label[for="f-tel"],
+body.rsvp-enabled label[for="rsvp-phone"] {
+  display: block;
+  width: 100%;
+  margin: 0 0 8px 0;
+}
+
+.unique-rsvp-input-wrap {
+  display: grid;
+  grid-template-columns: 112px minmax(0, 1fr);
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+
+.unique-rsvp-phone-code {
+  width: 112px;
+  min-width: 112px;
+  max-width: 112px;
+  min-height: 48px;
+  flex: none;
+  border: 1px solid #d8d4c6;
+  border-radius: 4px;
+  background: #fbfaf6;
+  padding: 8px;
+  font-size: 16px;
+}
+
+.unique-rsvp-input-wrap input {
+  min-width: 0;
+  width: 100%;
+  flex: none;
+}
+
+.unique-rsvp-thanks {
+  padding: 24px 12px;
+  text-align: center;
+  font-family: Georgia, serif;
+}
+
+.unique-rsvp-thanks p { margin-top: 8px; }
+
+body.rsvp-enabled form fieldset,
+body.rsvp-enabled form [name="full_name"],
+body.rsvp-enabled form [autocomplete="name"],
+body.rsvp-enabled form [autocomplete="tel"] {
+  min-width: 0;
+}
+
+body.rsvp-enabled form label,
+body.rsvp-enabled form .row,
+body.rsvp-enabled form .field,
+body.rsvp-enabled form .unique-rsvp-field {
+  min-width: 0;
+}
+
+body.rsvp-enabled form input:not([type="radio"]):not([type="checkbox"]),
+body.rsvp-enabled form textarea,
+body.rsvp-enabled form select,
+body.rsvp-enabled form input[type="email"],
+body.rsvp-enabled input[autocomplete="email"],
+body.rsvp-enabled input[name="postal_code"],
+body.rsvp-enabled input[name="city"],
+body.rsvp-enabled input[autocomplete="postal-code"],
+body.rsvp-enabled input[autocomplete="address-level2"] {
+  width: 100% !important;
+  max-width: none !important;
+  min-width: 0 !important;
+  box-sizing: border-box;
+}
+
+body.rsvp-enabled .unique-rsvp-contact-row,
+body.rsvp-enabled .unique-rsvp-location-row {
+  width: 100% !important;
+  max-width: none !important;
+  grid-template-columns: 1fr !important;
+}
+
+body.rsvp-enabled .unique-rsvp-contact-row > *,
+body.rsvp-enabled .unique-rsvp-location-row > * {
+  width: 100% !important;
+  max-width: none !important;
+  min-width: 0 !important;
+}
+
+body.rsvp-enabled .unique-rsvp-location-row input {
+  width: 100%;
+  min-width: 0;
+}
+body.rsvp-enabled .unique-rsvp-contact-row .unique-rsvp-input-wrap:not(:has(.unique-rsvp-phone-code)),
+body.rsvp-enabled .unique-rsvp-location-row .unique-rsvp-input-wrap {
+  display: block !important;
+  width: 100% !important;
+  max-width: none !important;
+  grid-template-columns: 1fr !important;
+}
+
+body.rsvp-enabled .unique-rsvp-contact-row .unique-rsvp-input-wrap:not(:has(.unique-rsvp-phone-code)) input,
+body.rsvp-enabled .unique-rsvp-location-row .unique-rsvp-input-wrap input,
+body.rsvp-enabled .unique-rsvp-location-row input {
+  width: 100% !important;
+  max-width: none !important;
+  min-width: 0 !important;
+}
+body.rsvp-enabled .unique-rsvp-input-wrap,
+body.rsvp-enabled #pr-phone,
+body.rsvp-enabled #rs-phone,
+body.rsvp-enabled #rsvp-phone,
+body.rsvp-enabled #f-tel {
+  box-sizing: border-box;
+}
+
+body.rsvp-enabled .unique-rsvp-input-wrap {
+  overflow: hidden;
+}
+
+body.rsvp-enabled .unique-rsvp-input-wrap input,
+body.rsvp-enabled .unique-rsvp-input-wrap select {
+  height: 48px;
+  line-height: 48px;
+  vertical-align: middle;
+}
+
+body.rsvp-enabled form[data-submit="submit"],
+body.rsvp-enabled form.rsvp,
+body.rsvp-enabled form#rsvp {
+  width: 100%;
+  max-width: 520px;
+  box-sizing: border-box;
+  margin-inline: auto;
+}
+
+body.rsvp-enabled #rsvp {
+  max-width: 100%;
+  overflow: hidden;
+}
+
+body.rsvp-enabled #rsvp .row,
+body.rsvp-enabled #rsvp .yes-fields {
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+}
+
+body.rsvp-enabled #rsvp .elisa-phone-row {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 10px;
+}
+
+body.rsvp-enabled #rsvp .elisa-phone-row .lbl {
+  margin: 0;
+  white-space: normal;
+}
+
+body.rsvp-enabled #rsvp .unique-rsvp-input-wrap {
+  display: grid;
+  grid-template-columns: 112px minmax(0, 1fr);
+  align-items: center;
+  width: 100%;
+  max-width: 100%;
+  gap: 8px;
+  overflow: hidden;
+}
+
+body.rsvp-enabled #rsvp .unique-rsvp-phone-code {
+  width: 112px;
+  min-width: 112px;
+  max-width: 112px;
+  height: 50px;
+  box-sizing: border-box;
+}
+
+body.rsvp-enabled #rsvp #f-tel {
+  width: 100%;
+  min-width: 0;
+  max-width: none;
+  box-sizing: border-box;
+}
+
+body.rsvp-enabled #rsvp #f-tel {
+  grid-column: 2;
+}
+
+body.rsvp-enabled #rsvp .unique-rsvp-input-wrap {
+  min-height: 50px;
+}
+
+body.rsvp-enabled #rsvp .unique-rsvp-phone-code {
+  font-size: 15px;
+}
+
+@media (max-width: 390px) {
+  body.rsvp-enabled #rsvp .elisa-phone-row {
+    display: flex;
+    flex-direction: column;
+  }
+  .unique-rsvp-input-wrap {
+    grid-template-columns: 104px minmax(0, 1fr);
+  }
+  .unique-rsvp-phone-code {
+    width: 104px;
+    min-width: 104px;
+    max-width: 104px;
+  }
+  .unique-rsvp-extra-fields,
+  .unique-rsvp-contact-row,
+  .unique-rsvp-location-row { grid-template-columns: 1fr; }
+  .unique-rsvp-field:nth-child(3),
+  .unique-rsvp-field:nth-child(6) { grid-column: auto; }
+}

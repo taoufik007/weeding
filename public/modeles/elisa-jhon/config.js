@@ -55,10 +55,10 @@ window.INVITATION = {
     titre: 'Déroulé de la journée',
     etapes: [
       ['17 h 00', 'Accueil des invités'],
-      ['[heure]', 'Cérémonie'],
-      ['[heure]', 'Cocktail'],
-      ['[heure]', 'Dîner'],
-      ['[heure]', 'Première danse'],
+      ['18 h 00', 'Cérémonie'],
+      ['19 h 00', 'Cocktail'],
+      ['20 h 30', 'Dîner'],
+      ['23 h 00', 'Première danse'],
       ['2 h 00', 'Fin de la soirée']
     ]
   },
@@ -92,9 +92,6 @@ window.INVITATION = {
     merciNon: 'Vous nous manquerez. Merci d’avoir pris le temps de répondre.',
     modifier: 'Modifier ma réponse',
 
-    // Adresse qui reçoit les réponses (laisser vide = rien n'est envoyé).
-    // Ex. un formulaire Formspree : 'https://formspree.io/f/abcdwxyz'
-    adresseReponses: ''
   },
 
   // ── Pied de page ──────────────────────────────────────────────────

@@ -5,6 +5,33 @@
   var CFG = window.INVITATION || {};
   var W = 390, H = 844, SEAL = [195, 422];
   var WEDDING = new Date(CFG.mariage || '2027-06-26T15:30:00+02:00').getTime();
+  function parisWeddingTimestamp(dateValue, timeValue) {
+    var dateMatch = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(dateValue || ''));
+    var timeMatch = /^(\d{1,2})\s*(?:h|:)\s*(\d{2})(?::\d{2})?$/.exec(String(timeValue || '15:30').trim());
+    if (!dateMatch || !timeMatch) return NaN;
+
+    var year = Number(dateMatch[1]), month = Number(dateMatch[2]), day = Number(dateMatch[3]);
+    var hour = Number(timeMatch[1]), minute = Number(timeMatch[2]);
+    if (month < 1 || month > 12 || day < 1 || day > 31 || hour > 23 || minute > 59) return NaN;
+    var calendarDate = new Date(Date.UTC(year, month - 1, day));
+    if (calendarDate.getUTCFullYear() !== year || calendarDate.getUTCMonth() !== month - 1 || calendarDate.getUTCDate() !== day) return NaN;
+    var target = Date.UTC(year, month - 1, day, hour, minute);
+    var instant = target;
+    var formatter = new Intl.DateTimeFormat('en-GB', {
+      timeZone: 'Europe/Paris', year: 'numeric', month: '2-digit', day: '2-digit',
+      hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23'
+    });
+
+    for (var attempt = 0; attempt < 3; attempt++) {
+      var parts = {};
+      formatter.formatToParts(new Date(instant)).forEach(function (part) { parts[part.type] = part.value; });
+      var localAsUtc = Date.UTC(Number(parts.year), Number(parts.month) - 1, Number(parts.day), Number(parts.hour), Number(parts.minute), Number(parts.second));
+      var corrected = instant + target - localAsUtc;
+      if (corrected === instant) break;
+      instant = corrected;
+    }
+    return instant;
+  }
   var PETAL_COLORS = [[251, 246, 239], [246, 236, 226], [243, 226, 214], [242, 217, 211], [236, 222, 204]];
   // Canon de Pachelbel (domaine public) : arpèges, basse et ligne mélodique
   var CHORDS = [[62, 66, 69, 74], [61, 64, 69, 73], [62, 66, 71, 74], [61, 66, 69, 73], [62, 67, 71, 74], [62, 66, 69, 74], [59, 62, 67, 71], [61, 64, 69, 76]];
@@ -239,11 +266,20 @@
     $('countdown').hidden = left <= 0; $('cd-done').hidden = left > 0;
   }
   tickClock(); setInterval(tickClock, 1000);
+  document.addEventListener('unique-invite-preview-update', function (event) {
+    var wedding = event.detail || {};
+    var nextWedding = parisWeddingTimestamp(wedding.wedding_date, wedding.ceremony_time);
+    if (Number.isFinite(nextWedding)) WEDDING = nextWedding;
+    tickClock();
+  });
 
   // ── Photo à gratter ──
   var sc = $('scratch'), sx = sc.getContext('2d'), scratched = false, drag = null, strokes = 0;
   sc.width = SW * dpr; sc.height = SH * dpr; sx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  $('couple').addEventListener('error', function () { this.hidden = true; $('couple-empty').hidden = false; });
+  var couplePhoto = $('couple'), coupleEmpty = $('couple-empty');
+  couplePhoto.onload = function () { couplePhoto.hidden = false; coupleEmpty.hidden = true; };
+  couplePhoto.onerror = function () { couplePhoto.hidden = true; coupleEmpty.hidden = false; };
+  couplePhoto.src = 'images/photo-maries.jpg';
   function paintFoil() {
     sx.globalCompositeOperation = 'source-over';
     var g = sx.createLinearGradient(0, 0, SW, SH);
@@ -291,19 +327,57 @@
   sc.addEventListener('pointerup', up); sc.addEventListener('pointercancel', up);
   $('reveal-btn').addEventListener('click', revealPhoto);
 
+  // ── Programme dynamique ──
+  var renderProgramme = function () {
+    var section = $('programme-section');
+    var list = $('programme-list');
+    if (!section || !list) return;
+    var schedule = Array.isArray(window.__UNIQUE_INVITE_SCHEDULE) ? window.__UNIQUE_INVITE_SCHEDULE : [];
+    list.innerHTML = '';
+    section.hidden = schedule.length === 0;
+    schedule.forEach(function (row) {
+      var item = document.createElement('div');
+      item.style.cssText = 'display:grid;grid-template-columns:86px 1fr;gap:12px;padding:12px 0;border-bottom:1px solid rgba(184,149,90,.25);text-align:left';
+      var time = document.createElement('strong'); time.textContent = row.time || '';
+      var content = document.createElement('div');
+      var title = document.createElement('b'); title.textContent = row.title || '';
+      var description = document.createElement('div'); description.textContent = row.description || '';
+      content.appendChild(title);
+      if (row.description) content.appendChild(description);
+      item.appendChild(time);
+      item.appendChild(content);
+      list.appendChild(item);
+    });
+  };
+  window.addEventListener('message', function (event) {
+    if (event.data?.type === 'unique-invite-live-update') {
+      window.__UNIQUE_INVITE_SCHEDULE = Array.isArray(event.data.wedding?.schedule) ? event.data.wedding.schedule : [];
+      renderProgramme();
+    }
+  });
+  renderProgramme();
+
   // ── Formulaire de réponse ──
   var form = $('rsvp');
   Array.prototype.forEach.call(form.querySelectorAll('input[name="presence"]'), function (r) {
     r.addEventListener('change', function () { $('yes-fields').hidden = r.value !== 'oui' || !r.checked; $('rsvp-err').hidden = true; });
   });
-  form.addEventListener('submit', function (e) {
+  /* La soumission est gérée par ../shared/rsvp-client.js. */
+  /* form.addEventListener('submit', function (e) {
     e.preventDefault();
     var name = $('rsvp-name').value.trim(), att = form.querySelector('input[name="presence"]:checked');
-    var err = !name ? 'Merci d’indiquer votre nom et prénom.' : !att ? 'Merci de nous dire si vous serez présent(e).' : '';
+    var phone = $('rsvp-phone').value.trim();
+    var email = $('rsvp-email').value.trim();
+    var postal = $('rsvp-postal').value.trim();
+    var city = $('rsvp-city').value.trim();
+    var country = $('rsvp-country').value.trim();
+    var err = !name ? 'Merci d’indiquer votre nom complet.' : !phone ? 'Merci d’indiquer votre numéro de téléphone.' : !email ? 'Merci d’indiquer votre adresse e-mail.' : !postal ? 'Merci d’indiquer votre code postal.' : !city ? 'Merci d’indiquer votre ville.' : !country ? 'Merci d’indiquer votre pays.' : !att ? 'Merci de nous dire si vous serez présent(e).' : '';
     if (err) { $('rsvp-err').textContent = err; $('rsvp-err').hidden = false; return; }
     $('rsvp-err').hidden = true;
     var yes = att.value === 'oui', count = $('rsvp-count').value;
-    var data = { nom: name, presence: att.value, personnes: yes ? count : '0', regime: yes ? $('rsvp-diet').value : '', message: $('rsvp-msg').value };
+    var data = { nom: name, presence: att.value, personnes: yes ? count : '0', email: email, telephone: phone, postal: postal, city: city, country: country, message: $('rsvp-msg').value };
+    var phoneCode = $('rsvp-phone-code').value || '+212';
+    var payload = { full_name: data.nom, email: data.email, phone: phoneCode + ' ' + data.telephone, postal_code: data.postal, city: data.city, country: data.country, address_line: '', status: data.presence === 'oui' ? 'confirmed' : 'declined', party_size: data.presence === 'oui' ? Number(data.personnes) : 1, message: data.message };
     var done = function () {
       var first = name.split(/\s+/)[0];
       $('thanks-title').textContent = yes ? 'Merci, ' + first + ' !' : 'Merci, ' + first;
@@ -313,18 +387,20 @@
       form.hidden = true; $('thanks').hidden = false;
       if (yes) burst(W / 2, H * 0.55, 30);
     };
-    if (!CFG.adresseReponses) { done(); return; }
+    var slug = new URLSearchParams(window.location.search).get('slug') || '';
+    if (!slug) { done(); return; }
     var btn = form.querySelector('.submit');
     btn.disabled = true; btn.textContent = 'Envoi…';
     var body = new FormData();
     Object.keys(data).forEach(function (k) { body.append(k, data[k]); });
-    fetch(CFG.adresseReponses, { method: 'POST', body: body, headers: { Accept: 'application/json' } })
+    payload.response_token = window.uniqueInviteRsvpToken(slug, payload.full_name, payload.email, payload.phone);
+    fetch('/api/public/invitations/' + encodeURIComponent(slug) + '/rsvp', { method: 'POST', body: JSON.stringify(payload), headers: { 'Content-Type': 'application/json', Accept: 'application/json' } })
       .then(function (r) { if (!r.ok) throw new Error(r.status); done(); })
       .catch(function () {
         $('rsvp-err').textContent = 'L’envoi n’a pas abouti. Vérifiez votre connexion et réessayez.';
         $('rsvp-err').hidden = false;
       })
       .then(function () { btn.disabled = false; btn.textContent = 'Envoyer ma réponse'; });
-  });
+  }); */
   $('edit-answer').addEventListener('click', function () { form.hidden = false; $('thanks').hidden = true; });
 })();

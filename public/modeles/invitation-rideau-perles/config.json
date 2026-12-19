@@ -3,6 +3,7 @@
   "modelId": "invitation-rideau-perles",
   "name": "Rideau de perles",
   "dimensions": { "width": 390, "height": 844 },
+  "features": { "rsvp": true, "rsvpFields": ["full_name","email","phone","address_line","postal_code","city","country","status","party_size","message"] },
   "sections": {
     "hero": { "label": "Couverture", "optional": false },
     "details": { "label": "Date et lieu", "optional": false },
@@ -13,26 +14,33 @@
     "photo": { "label": "Photo", "optional": true }
   },
   "fields": [
-    { "key": "partner_one", "domKey": "c.partnerOne", "storage": "wedding", "type": "text", "label": "Prénom du premier conjoint", "section": "hero", "maxLength": 80, "required": true },
-    { "key": "partner_two", "domKey": "c.partnerTwo", "storage": "wedding", "type": "text", "label": "Prénom du second conjoint", "section": "hero", "maxLength": 80, "required": true },
+    { "key": "partner_one", "domKey": "c.partnerOne", "storage": "wedding", "type": "text", "label": "Prénom du premier conjoint", "section": "hero", "maxLength": 80, "required": true, "default": "Camille" },
+    { "key": "partner_two", "domKey": "c.partnerTwo", "storage": "wedding", "type": "text", "label": "Prénom du second conjoint", "section": "hero", "maxLength": 80, "required": true, "default": "Adrien" },
     { "key": "invitation_title", "domKey": "nousNousMarions", "storage": "wedding", "type": "text", "label": "Phrase d'invitation", "section": "hero", "maxLength": 180, "required": false },
-    { "key": "wedding_date", "domKey": "c.dateCaps", "storage": "wedding", "type": "date", "label": "Date du mariage", "section": "details", "maxLength": 10, "required": true },
-    { "key": "ceremony_time", "domKey": "c.hours", "storage": "wedding", "type": "text", "label": "Heure de la cérémonie", "section": "details", "maxLength": 40, "required": false },
-    { "key": "venue_name", "domKey": "c.venue", "storage": "wedding", "type": "text", "label": "Nom du lieu", "section": "details", "maxLength": 120, "required": true },
-    { "key": "venue_city", "domKey": "c.cityLine", "storage": "wedding", "type": "text", "label": "Ville", "section": "details", "maxLength": 80, "required": true },
-    { "key": "venue_address", "domKey": "c.address", "storage": "wedding", "type": "text", "label": "Adresse pour Google Maps", "section": "details", "maxLength": 255, "required": false },
+    { "key": "wedding_date", "domKey": "c.dateCaps", "storage": "wedding", "type": "date", "label": "Date du mariage", "section": "details", "maxLength": 10, "required": true, "default": "12 juin 2027" },
+    { "key": "ceremony_time", "domKey": "c.hours", "storage": "wedding", "type": "text", "label": "Horaires de l'événement", "section": "details", "maxLength": 40, "required": false, "default": "15 h 30 – 23 h 30" },
+    { "key": "venue_name", "domKey": "c.venue", "storage": "wedding", "type": "text", "label": "Nom du lieu", "section": "details", "maxLength": 120, "required": true, "default": "Château des Tilleuls" },
+    { "key": "venue_city", "domKey": "c.cityLine", "storage": "wedding", "type": "text", "label": "Ville", "section": "details", "maxLength": 80, "required": true, "default": "Provence, France" },
+    { "key": "venue_address", "domKey": "c.address", "storage": "wedding", "type": "text", "label": "Adresse pour Google Maps", "section": "details", "maxLength": 255, "required": false, "default": "Chemin des Tilleuls, Provence" },
     { "key": "schedule", "domKey": "programme", "storage": "wedding", "type": "schedule", "label": "Programme", "section": "programme", "maxItems": 40, "required": false,
+      "default": [
+        { "id": "perles-default-1", "time": "15 h 30", "title": "Cérémonie", "description": "Échange des vœux dans les jardins du château." },
+        { "id": "perles-default-2", "time": "17 h 00", "title": "Cocktail", "description": "Un verre et quelques bouchées sous les arbres." },
+        { "id": "perles-default-3", "time": "19 h 30", "title": "Dîner", "description": "Le banquet dans la grande salle." },
+        { "id": "perles-default-4", "time": "22 h 00", "title": "Soirée dansante", "description": "Place à la fête et aux premières danses." },
+        { "id": "perles-default-5", "time": "23 h 30", "title": "Fin de soirée", "description": "Merci d'avoir célébré cette journée avec nous." }
+      ],
       "rowFields": [
         { "key": "time", "label": "Heure", "maxLength": 40, "required": false },
         { "key": "title", "label": "Titre", "maxLength": 120, "required": false },
         { "key": "description", "label": "Description", "maxLength": 500, "required": false }
       ]
     },
-    { "key": "transport", "domKey": "transport.texte", "storage": "model", "type": "textarea", "label": "Informations transport", "section": "transport", "maxLength": 500, "required": false, "legacyModelKeys": ["transport"] },
-    { "key": "gift", "domKey": "cadeau.texte", "storage": "model", "type": "textarea", "label": "Texte cadeau", "section": "gift", "maxLength": 500, "required": false, "legacyModelKeys": ["gift"] },
-    { "key": "dress_code", "domKey": "dressCode.tenue", "storage": "wedding", "type": "text", "label": "Dress code", "section": "dress", "maxLength": 180, "required": false },
-    { "key": "dress_code_note", "domKey": "dressCode.precisions", "storage": "wedding", "type": "textarea", "label": "Précision tenue", "section": "dress", "maxLength": 500, "required": false },
-    { "key": "dress_consigne", "domKey": "dressCode.consigne", "storage": "model", "type": "textarea", "label": "Consigne vestimentaire", "section": "dress", "maxLength": 500, "required": false, "legacyModelKeys": ["dress_consigne"] },
+    { "key": "transport", "domKey": "transport.texte", "storage": "model", "type": "textarea", "label": "Informations transport", "section": "transport", "maxLength": 500, "required": false, "default": "Parking disponible au domaine. Une navette reliera le centre-ville au château.", "legacyModelKeys": ["transport"] },
+    { "key": "gift", "domKey": "cadeau.texte", "storage": "model", "type": "textarea", "label": "Texte cadeau", "section": "gift", "maxLength": 500, "required": false, "default": "Votre présence est notre plus beau cadeau. Si vous souhaitez nous gâter, toute participation à notre voyage de noces sera reçue avec beaucoup de gratitude.", "legacyModelKeys": ["gift"] },
+    { "key": "dress_code", "domKey": "dressCode.tenue", "storage": "wedding", "type": "text", "label": "Dress code", "section": "dress", "maxLength": 180, "required": false, "default": "Tenue de cérémonie" },
+    { "key": "dress_code_note", "domKey": "dressCode.precisions", "storage": "wedding", "type": "textarea", "label": "Précision tenue", "section": "dress", "maxLength": 500, "required": false, "default": "Tenue élégante, adaptée à une réception dans les jardins." },
+    { "key": "dress_consigne", "domKey": "dressCode.consigne", "storage": "model", "type": "textarea", "label": "Consigne vestimentaire", "section": "dress", "maxLength": 500, "required": false, "default": "Merci d’éviter le blanc et les talons aiguilles dans le jardin.", "legacyModelKeys": ["dress_consigne"] },
     { "key": "opening_hint", "domKey": "ouverture.indice", "storage": "model", "type": "text", "label": "Texte d'ouverture", "section": "hero", "maxLength": 180, "required": false, "legacyModelKeys": ["opening_hint"] },
     { "key": "opening_button", "domKey": "ouverture.bouton", "storage": "model", "type": "text", "label": "Bouton d'ouverture", "section": "hero", "maxLength": 80, "required": false, "legacyModelKeys": ["opening_button"] },
     { "key": "welcome_message", "domKey": "welcome.message", "storage": "model", "type": "textarea", "label": "Texte de bienvenue", "section": "hero", "maxLength": 500, "required": false, "legacyModelKeys": ["welcome_message"] },

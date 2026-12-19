@@ -44,13 +44,8 @@ et la description du lieu.
 
 Recevoir les réponses du formulaire
 -----------------------------------
-Par défaut, le formulaire affiche un remerciement mais N'ENVOIE RIEN.
-Créez un formulaire gratuit sur Formspree (formspree.io), copiez
-l'adresse donnée (https://formspree.io/f/xxxxxxx) et collez-la dans
-config.js, à la ligne :
-    adresseReponses: 'https://formspree.io/f/xxxxxxx'
-Vous recevrez : nom, présence, accompagné(e), nombre d'enfants,
-nombre de personnes, régimes alimentaires et message.
+Les réponses sont enregistrées dans la liste Invités de l'application.
+Le formulaire utilise l'API RSVP centrale; aucune adresse externe n'est requise.
 
 Mettre l'invitation en ligne
 ----------------------------

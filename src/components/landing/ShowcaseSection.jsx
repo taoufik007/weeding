@@ -10,7 +10,7 @@ const ICONS = [PenTool, Wand2, Mail, CircleCheck, Globe, LayoutDashboard, Armcha
 const SOON = [0, 6];
 const INTERACTIVE = [1, 2, 3, 4, 5, 6, 7];
 const DURATION = 9000;
-const DIR = "/modeles/invitation-sarah-yanis-dentelle/";
+const DIR = "/modeles/classique/";
 
 const GREEN = "#173a2d";
 const GOLD = "#c8a96a";
@@ -57,10 +57,13 @@ function Phone({
   guest,
   interactive = false,
   staticPreview = false,
+  watermark = false,
+  scrollDuration = 0,
   className = "",
 }) {
   const ref = useRef(null);
   const [ready, setReady] = useState(false);
+  const [loadVersion, setLoadVersion] = useState(0);
   const { live, setLive } = useLive();
   const tk = JSON.stringify(texts);
   const ti = invitation ? JSON.stringify(invitation) : null;
@@ -114,14 +117,31 @@ function Phone({
       const sc = d.getElementById("scroller") || d.scrollingElement || d.body;
       const target = section && d.querySelector(section);
       if (sc && target) {
+        let scrollFrame = 0;
         requestAnimationFrame(() => {
           requestAnimationFrame(() => {
-            sc.scrollTo({ top: target.offsetTop, behavior: "auto" });
+            if (scrollDuration <= 0) {
+              sc.scrollTo({ top: target.offsetTop, behavior: "auto" });
+              return;
+            }
+
+            const startTop = sc.scrollTop;
+            const distance = target.offsetTop - startTop;
+            let startTime = null;
+            const scrollStep = (timestamp) => {
+              if (startTime === null) startTime = timestamp;
+              const progress = Math.min((timestamp - startTime) / scrollDuration, 1);
+              const eased = progress * progress * (3 - 2 * progress);
+              sc.scrollTop = startTop + distance * eased;
+              if (progress < 1) scrollFrame = requestAnimationFrame(scrollStep);
+            };
+            scrollFrame = requestAnimationFrame(scrollStep);
           });
         });
+        return () => cancelAnimationFrame(scrollFrame);
       }
     }
-  }, [ready, tk, color, rtl, staticPreview, section]);
+  }, [ready, loadVersion, tk, color, rtl, staticPreview, section, scrollDuration]);
 
   useEffect(() => {
     if (!ready || !ti) return;
@@ -134,6 +154,37 @@ function Phone({
 
     if (typeof win.renderInvitation === "function") {
       win.renderInvitation();
+      const doc = win.document;
+      const rsvp = data.rsvp || {};
+      const rsvpSection = doc.querySelector(".rsvp");
+      if (rsvpSection) rsvpSection.dir = rtl ? "rtl" : "ltr";
+      [
+        ['label[for="f-tel"]', rsvp.telephone],
+        ['label[for="f-email"]', rsvp.email],
+        ['label[for="f-postal"]', rsvp.postalCode],
+        ['label[for="f-city"]', rsvp.city],
+        ['label[for="f-country"]', rsvp.country],
+        ['label[for="f-count"]', rsvp.partySize],
+      ].forEach(([selector, value]) => {
+        const label = doc.querySelector(selector);
+        if (label && value) label.textContent = value;
+      });
+      const phoneCode = doc.getElementById("f-phone-code");
+      if (phoneCode && rsvp.phoneCode) phoneCode.setAttribute("aria-label", rsvp.phoneCode);
+      const country = doc.getElementById("f-country");
+      if (country && rsvp.countryValue) country.value = rsvp.countryValue;
+      const partySize = doc.getElementById("f-count");
+      if (partySize && Array.isArray(rsvp.partySizeOptions)) {
+        rsvp.partySizeOptions.forEach((label, index) => {
+          if (partySize.options[index]) partySize.options[index].textContent = label;
+        });
+      }
+      const deadline = doc.querySelector("[data-rsvp-deadline]");
+      if (deadline && rsvp.texte) deadline.textContent = rsvp.texte;
+      ["f-tel", "f-email", "f-postal", "f-count", "f-phone-code"].forEach((id) => {
+        const field = doc.getElementById(id);
+        if (field) field.dir = "ltr";
+      });
     } else {
       const src = ref.current.src;
       ref.current.src = "about:blank";
@@ -162,6 +213,7 @@ function Phone({
 
   const onLoad = () => {
     setReady(true);
+    setLoadVersion((version) => version + 1);
     if (!interactive) return;
     ref.current?.contentDocument?.addEventListener("pointerdown", () => setLive(true), {
       once: true,
@@ -173,13 +225,26 @@ function Phone({
     <Frame w={w} className={className} onPointerEnter={interactive ? () => setLive(true) : undefined}>
       <iframe
         ref={ref}
-        src={`${DIR}index.html`}
+        src={`${DIR}index.html?rsvp_enabled=1`}
         title="Modèle"
         tabIndex={interactive ? 0 : -1}
         onLoad={onLoad}
         className={`absolute left-0 top-0 origin-top-left border-0 ${interactive ? "" : "pointer-events-none"}`}
         style={{ width: 390, height: 844, transform: `scale(${w / 390})` }}
       />
+      {watermark && (
+        <div className="pointer-events-none absolute inset-0 z-10 grid grid-cols-2 grid-rows-3 place-items-center overflow-hidden py-2.5" aria-hidden="true">
+          {Array.from({ length: 6 }, (_, index) => (
+            <img
+              key={index}
+              src="/img/the-unique-invite-logo.png"
+              alt=""
+              className="h-auto w-[88%] max-w-[155px] opacity-[0.18]"
+              style={{ transform: `rotate(${index % 2 === 0 ? -8 : 8}deg)` }}
+            />
+          ))}
+        </div>
+      )}
     </Frame>
   );
 }
@@ -368,16 +433,18 @@ function Custom() {
 /* ───────── 03 · Enveloppe : coverflow 3D + neige ───────── */
 const ENVELOPPE_MODELS = [
   { id: "sceau-arche", src: "/modeles/invitation-sceau-arche/index.html", label: "Sceau d'arche" },
-  { id: "rideau-perles", src: "/modeles/invitation-rideau-perles/index.html", label: "Rideau de perles" },
+  { id: "rideau-perles", src: "/modeles/invitation-rideau-perles/index.html?mode=public&showcase=1", label: "Rideau de perles" },
   { id: "rideau-velours", src: "/modeles/invitation-rideau-velours/index.html", label: "Rideau de velours" },
-  { id: "sarah-yanis", src: "/modeles/invitation-sarah-yanis-dentelle/index.html", label: "Dentelle" },
+  { id: "sarah-yanis", src: "/modeles/classique/index.html", label: "Dentelle" },
   { id: "elisa-jhon", src: "/modeles/elisa-jhon/index.html", label: "Élisa & Jhon" },
   { id: "sauge", src: "/modeles/sauge-camille-adrien/index.html", label: "Sauge" },
-  { id: "kawtar", src: "/modeles/invitation-kawtar-ayoub/index.html", label: "Kawtar" },
+  { id: "kawtar", src: "/modeles/sauge-camille-adrien/index.html", label: "Kawtar" },
 ];
 
 const PHONE_W = 130;
 const IFRAME_SCALE = PHONE_W / 390;
+
+const demoModelSrc = (src) => `${src}${src.includes("?") ? "&" : "?"}rsvp_enabled=1`;
 const GAP_NEAR = 150;
 const GAP_FAR = 80;
 const MAX_TILT = 52;
@@ -632,7 +699,7 @@ function Envelope() {
             >
               <Frame w={PHONE_W}>
                 <iframe
-                  src={m.src}
+                  src={demoModelSrc(m.src)}
                   title={m.label}
                   tabIndex={-1}
                   loading="lazy"
@@ -670,7 +737,7 @@ function Rsvp() {
   return (
     <div className="relative flex items-start gap-8">
       <div>
-        <Phone w={175} section=".rsvp" interactive />
+        <Phone w={175} section=".rsvp" interactive watermark />
         <Cap>Ce que voit l’invité</Cap>
       </div>
       <div>
@@ -719,7 +786,7 @@ const LANGS = [
       },
       lieuSection: {
         titre: "Le lieu",
-        description: "[Quelques mots sur le lieu et conseils d’arrivée.]",
+        description: "Au cœur du Morbihan, le domaine se rejoint facilement depuis le centre de Carnac.",
         rechercheCarte: "Domaine de Kerlann Carnac",
         boutonItineraire: "Itinéraire",
         boutonAgenda: "Agenda",
@@ -734,24 +801,28 @@ const LANGS = [
         titre: "La journée",
         sousTitre: ["Une journée à célébrer,", "du premier bonjour à la dernière danse."],
         etapes: [
-          ["[heure]", "Accueil", "Arrivée des invités et premiers sourires."],
+          ["15 h 00", "Accueil", "Arrivée des invités et premiers sourires."],
           ["15 h 30", "Cérémonie", "Le moment de nous dire oui."],
-          ["[heure]", "Cocktail", "Un verre pour trinquer ensemble."],
-          ["[heure]", "Dîner", "Un dîner joyeux, entre toasts et éclats de rire."],
-          ["[heure]", "Soirée dansante", "Place à la fête, jusque tard dans la nuit."],
+          ["18 h 30", "Cocktail", "Un verre pour trinquer ensemble."],
+          ["20 h 30", "Dîner", "Un dîner joyeux, entre toasts et éclats de rire."],
+          ["23 h 00", "Soirée dansante", "Place à la fête, jusque tard dans la nuit."],
         ],
       },
       cadeau: {
         titre: "Le cadeau",
         phrase: "Votre présence est notre plus beau cadeau.",
         texte: "Si vous souhaitez nous gâter, vous pouvez le faire en espèces ou par virement.",
-        iban: "IBAN [votre IBAN]",
+        iban: "Les coordonnées de virement seront communiquées prochainement.",
       },
       rsvp: {
         titre: "RSVP",
-        texte: "Rien ne nous rendrait plus heureux que de célébrer ce jour entourés de ceux que nous aimons. Merci de nous répondre avant le [date].",
+        texte: "Merci de nous répondre avant le 1 juin 2027.",
         nom: "Votre nom", nomExemple: "Nom et prénom",
-        presence: "Serez-vous présent(e) ?", oui: "Avec joie", non: "À regret",
+        question: "Serez-vous présent(e) ?", oui: "Avec joie", non: "À regret",
+        telephone: "Numéro de téléphone", phoneCode: "Indicatif téléphonique",
+        email: "Adresse e-mail", postalCode: "Code postal", city: "Ville",
+        country: "Pays", countryValue: "Maroc", partySize: "Nombre de personnes",
+        partySizeOptions: ["1 personne", "2 personnes", "3 personnes", "4 personnes", "5 personnes", "6 personnes"],
         accompagne: "Serez-vous accompagné(e) ?", accompagneOui: "Oui, avec plaisir", accompagneNon: "Je viens seul(e)",
         enfants: "Enfants", aucunEnfant: "Aucun enfant", unEnfant: "1 enfant", nEnfants: "{n} enfants",
         regime: "Régime alimentaire", regimeExemple: "Allergies ou régime particulier",
@@ -797,7 +868,7 @@ const LANGS = [
       },
       lieuSection: {
         titre: "The venue",
-        description: "[A few words about the venue and arrival tips.]",
+        description: "In the heart of Morbihan, the estate is easy to reach from central Carnac.",
         rechercheCarte: "Kerlann Estate Carnac",
         boutonItineraire: "Directions",
         boutonAgenda: "Calendar",
@@ -812,24 +883,28 @@ const LANGS = [
         titre: "The day",
         sousTitre: ["A day to celebrate,", "from the first hello to the last dance."],
         etapes: [
-          ["[time]", "Welcome", "Guests arrive and first smiles."],
+          ["3:00 pm", "Welcome", "Guests arrive and first smiles."],
           ["3:30 pm", "Ceremony", "The moment we say yes."],
-          ["[time]", "Cocktail", "A drink to toast together."],
-          ["[time]", "Dinner", "A joyful dinner, between toasts and laughter."],
-          ["[time]", "Dancing", "Time to party, late into the night."],
+          ["6:30 pm", "Cocktail", "A drink to toast together."],
+          ["8:30 pm", "Dinner", "A joyful dinner, between toasts and laughter."],
+          ["11:00 pm", "Dancing", "Time to party, late into the night."],
         ],
       },
       cadeau: {
         titre: "The gift",
         phrase: "Your presence is our greatest gift.",
         texte: "If you wish to spoil us, you can do so in cash or by bank transfer.",
-        iban: "IBAN [your IBAN]",
+        iban: "Bank transfer details will be shared soon.",
       },
       rsvp: {
         titre: "RSVP",
-        texte: "Nothing would make us happier than celebrating this day surrounded by those we love. Please reply before [date].",
+        texte: "Please reply by 1 June 2027.",
         nom: "Your name", nomExemple: "First and last name",
-        presence: "Will you be attending?", oui: "With joy", non: "Unfortunately not",
+        question: "Will you be attending?", oui: "With joy", non: "Unfortunately not",
+        telephone: "Phone number", phoneCode: "Country calling code",
+        email: "Email address", postalCode: "Postal code", city: "City",
+        country: "Country", countryValue: "Morocco", partySize: "Number of people",
+        partySizeOptions: ["1 person", "2 people", "3 people", "4 people", "5 people", "6 people"],
         accompagne: "Will you be accompanied?", accompagneOui: "Yes, with pleasure", accompagneNon: "I'm coming alone",
         enfants: "Children", aucunEnfant: "No children", unEnfant: "1 child", nEnfants: "{n} children",
         regime: "Dietary requirements", regimeExemple: "Allergies or special diet",
@@ -875,7 +950,7 @@ const LANGS = [
       },
       lieuSection: {
         titre: "المكان",
-        description: "[كلمات قليلة عن المكان ونصائح الوصول.]",
+        description: "يقع الدومين في قلب موربيان، ويمكن الوصول إليه بسهولة من وسط كارناك.",
         rechercheCarte: "ضيعة كيرلان كارناك",
         boutonItineraire: "الاتجاهات",
         boutonAgenda: "التقويم",
@@ -890,24 +965,28 @@ const LANGS = [
         titre: "اليوم",
         sousTitre: ["يوم للاحتفال،", "من أول تحية إلى آخر رقصة."],
         etapes: [
-          ["[الوقت]", "الاستقبال", "وصول الضيوف وأول الابتسامات."],
+          ["15:00", "الاستقبال", "وصول الضيوف وأول الابتسامات."],
           ["15:30", "المراسم", "لحظة قول نعم."],
-          ["[الوقت]", "كوكتيل", "كأس لنخب معًا."],
-          ["[الوقت]", "العشاء", "عشاء مبهج، بين الخطب والضحكات."],
-          ["[الوقت]", "الرقص", "وقت الحفل، حتى وقت متأخر من الليل."],
+          ["18:30", "كوكتيل", "كأس لنخب معًا."],
+          ["20:30", "العشاء", "عشاء مبهج، بين الخطب والضحكات."],
+          ["23:00", "الرقص", "وقت الحفل، حتى وقت متأخر من الليل."],
         ],
       },
       cadeau: {
         titre: "الهدية",
         phrase: "حضوركم أجمل هدية لنا.",
         texte: "إذا أردتم إسعادنا، يمكنكم ذلك نقدًا أو بتحويل بنكي.",
-        iban: "IBAN [رقم حسابك]",
+        iban: "سيتم مشاركة تفاصيل التحويل قريبًا.",
       },
       rsvp: {
         titre: "الرد",
-        texte: "لا شيء يسعدنا أكثر من الاحتفال بهذا اليوم وسط أحبائنا. يرجى الرد قبل [التاريخ].",
+        texte: "يرجى الرد قبل 1 يونيو 2027.",
         nom: "اسمك", nomExemple: "الاسم الكامل",
-        presence: "هل ستحضر؟", oui: "بكل سرور", non: "للأسف لا",
+        question: "هل ستحضرون؟", oui: "بكل سرور", non: "للأسف لا",
+        telephone: "رقم الهاتف", phoneCode: "رمز الاتصال الدولي",
+        email: "البريد الإلكتروني", postalCode: "الرمز البريدي", city: "المدينة",
+        country: "البلد", countryValue: "المغرب", partySize: "عدد الأشخاص",
+        partySizeOptions: ["شخص واحد", "شخصان", "3 أشخاص", "4 أشخاص", "5 أشخاص", "6 أشخاص"],
         accompagne: "هل سترافقك؟", accompagneOui: "نعم، بكل سرور", accompagneNon: "سآتي بمفردي",
         enfants: "الأطفال", aucunEnfant: "بدون أطفال", unEnfant: "طفل واحد", nEnfants: "{n} أطفال",
         regime: "النظام الغذائي", regimeExemple: "حساسية أو نظام خاص",
@@ -942,6 +1021,10 @@ function Lang() {
       <Phone
         w={200}
         interactive
+        staticPreview
+        watermark
+        scrollDuration={2800}
+        section=".rsvp"
         rtl={lang.rtl}
         invitation={lang.invitation}
       />

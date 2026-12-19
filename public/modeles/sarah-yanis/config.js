@@ -6,13 +6,7 @@ window.INVITATION = {
   mariage: '2027-06-26T15:30:00+02:00',
 
   // Date limite de réponse, affichée sur la couverture et dans le formulaire
-  dateReponse: '[DATE RSVP]',
-
-  // Adresse qui reçoit les réponses du formulaire (laisser vide = aucune
-  // réponse n'est envoyée). Exemples : un formulaire Formspree
-  // ('https://formspree.io/f/xxxxxxx') ou un script Google Apps Script
-  // relié à une feuille Google Sheets. Voir LISEZ-MOI.txt.
-  adresseReponses: '',
+  dateReponse: '1 juin 2027',
 
   // Couleur dorée des filets, du « & », des éclats et des étoiles
   or: '#b8955a',

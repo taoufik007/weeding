@@ -14,6 +14,7 @@
       option.textContent = item;
       phoneCodeSelect.appendChild(option);
     });
+    phoneCodeSelect.value = '+212';
   }
   var get = function (path) { return path.split('.').reduce(function (o, k) { return o == null ? undefined : o[k]; }, C); };
   var K = C.couple || {};
@@ -25,7 +26,16 @@
   });
   document.title = C.prenoms + ' · ' + (K.date || K.dateCaps || '');
 
-  // Les cadres photo restent vides jusqu'à l'ajout d'une image par le client.
+  if (new URLSearchParams(window.location.search).get('showcase') === '1') {
+    var photoSlot = document.querySelector('.slot[data-photo="photo-lieu.jpg"]');
+    if (photoSlot && !photoSlot.querySelector('img.photo')) {
+      var samplePhoto = new Image();
+      samplePhoto.className = 'photo';
+      samplePhoto.alt = 'Exemple de photo du lieu';
+      samplePhoto.src = 'images/photo-lieu.jpg';
+      photoSlot.appendChild(samplePhoto);
+    }
+  }
 
   // Mise à l'échelle de la scène 390 × 844
   var stage = document.getElementById('stage');
@@ -46,68 +56,8 @@
 
   var slug = C.rsvpSlug || new URLSearchParams(window.location.search).get('slug') || '';
   if (slug) {
-    var lookupTimer = null;
-    var lookupTimerStart = function () {
-      window.clearTimeout(lookupTimer);
-      lookupTimer = window.setTimeout(function () {
-        var nameInput = document.getElementById('pr-name');
-        var emailInput = document.getElementById('pr-email');
-        var fullName = nameInput ? nameInput.value.trim() : '';
-        var email = emailInput ? emailInput.value.trim() : '';
-        if (fullName.length < 2 || email.length < 3) return;
-        fetch('/api/public/invitations/' + encodeURIComponent(slug) + '/rsvp/lookup?full_name=' + encodeURIComponent(fullName) + '&email=' + encodeURIComponent(email), {
-          headers: { 'Accept': 'application/json' }
-        }).then(function (response) { return response.ok ? response.json() : null; })
-          .then(function (result) {
-            var guest = result && result.guest;
-            if (!guest) return;
-            var fill = function (id, value) {
-              var input = document.getElementById(id);
-              if (input && !String(input.value || '').trim() && value != null) input.value = String(value);
-            };
-            fill('pr-name', guest.full_name);
-            fill('pr-email', guest.email);
-            fill('pr-phone', guest.phone);
-            fill('pr-address', guest.address_line);
-            fill('pr-postal', guest.postal_code);
-            fill('pr-city', guest.city);
-            fill('pr-country', guest.country);
-            var msg = document.getElementById('pr-msg');
-            if (msg && !String(msg.value || '').trim()) msg.value = guest.message || '';
-          }).catch(function (error) { console.warn("Recherche invité impossible", error); });
-      }, 350);
-    };
-
-    window.setTimeout(function () {
-      var nameInput = document.getElementById('pr-name');
-      var emailInput = document.getElementById('pr-email');
-      if (nameInput) nameInput.addEventListener('input', lookupTimerStart);
-      if (emailInput) emailInput.addEventListener('input', lookupTimerStart);
-    }, 100);
 
     var submit = comp.submit.bind(comp);
-    comp.submit = function (e) {
-      submit(e);
-      var s = comp.state;
-      if (!s.rSent) return;
-      var value = function (id) { var el = document.getElementById(id); return el ? el.value : ''; };
-      fetch('/api/public/invitations/' + encodeURIComponent(slug) + '/rsvp', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
-        body: JSON.stringify({
-          full_name: s.rName || value('pr-name'),
-          email: value('pr-email'),
-          phone: ((value('pr-phone-code') || '+212') + ' ' + value('pr-phone')).trim(),
-          address_line: value('pr-address'),
-          postal_code: value('pr-postal'),
-          city: value('pr-city'),
-          country: value('pr-country') || 'Maroc',
-          status: s.rAtt === 'oui' ? 'confirmed' : 'declined',
-          party_size: s.rAtt === 'oui' ? (s.people || 1) : 1,
-          message: s.rMsg || ''
-        })
-      }).then(function (response) { if (!response.ok) throw new Error('Enregistrement impossible'); })
-        .catch(function () { comp.setState({ rSent: false, rErr: 'L’envoi n’a pas abouti. Vérifiez votre connexion et réessayez.' }); });
-    };
+    comp.submit = function (e) { submit(e); };
   }
 })();

@@ -12,7 +12,9 @@ import ModelConfigEditor from "@/components/design/ModelConfigEditor";
 import { Switch } from "@/components/ui/switch";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
-
+import { useAuth } from "@/lib/AuthContext";
+import { Label } from "@/components/ui/label";
+import { Input } from "@/components/ui/input";
 export const Route = createFileRoute("/_authed/weddings/$weddingId/design")({
   head: () => ({ meta: [{ title: "Personnaliser le faire-part — The Unique Invite" }] }),
   component: DesignPage,
@@ -47,6 +49,8 @@ function DesignPage() {
   const [dirty, setDirty] = useState(false);
   const [selection, setSelection] = useState(null);
   const [modelConfig, setModelConfig] = useState(null);
+  const { user } = useAuth();
+  const canManageRsvp = user?.role === "admin" || ["standard", "premium"].includes(user?.packageKey);
 
   useEffect(() => {
     if (wedding) setDraft(wedding);
@@ -96,6 +100,7 @@ function DesignPage() {
       const modelValues = models[modelId] || {};
       return {
         ...current,
+        ...(key === "welcome_message" ? { welcome_message: value } : {}),
         model_settings: {
           ...settings,
           models: {
@@ -122,6 +127,7 @@ function DesignPage() {
         }
       } else if (field?.storage === "model") {
         setModelValue(field.key, value);
+        if (field.key === "welcome_message") patch({ welcome_message: value });
       }
 
       for (const listField of (modelConfig.fields || []).filter((item) => item.type === "list")) {
@@ -207,9 +213,11 @@ function DesignPage() {
   };
 
   const setSelectedPhoto = (photoKey, file) => {
+    const normalizedPhotoKey = photoKey === "venue_photo" ? "photo-lieu.jpg" : photoKey;
     const settings = draft.model_settings || {};
     const photos = { ...(settings.photos || {}) };
     if (!file) {
+      delete photos[normalizedPhotoKey];
       delete photos[photoKey];
       patch({ model_settings: { ...settings, photos } });
       return;
@@ -219,7 +227,16 @@ function DesignPage() {
       return;
     }
     const reader = new FileReader();
-    reader.onload = () => patch({ model_settings: { ...settings, photos: { ...photos, [photoKey]: reader.result } } });
+    reader.onload = () => patch({
+      model_settings: {
+        ...settings,
+        photos: {
+          ...photos,
+          [normalizedPhotoKey]: reader.result,
+          ...(photoKey === "venue_photo" ? { "photo-lieu.jpg": reader.result } : {}),
+        },
+      },
+    });
     reader.readAsDataURL(file);
   };
 
@@ -356,6 +373,29 @@ function DesignPage() {
           </>
           )}
 
+          {canManageRsvp && (
+            <section>
+              <h3 className="font-heading text-[19px]">Réponses RSVP</h3>
+              <div className="mt-4 space-y-1.5 rounded-sm border border-border p-4">
+                <Label htmlFor="rsvp_deadline">Date limite</Label>
+                <Input
+                  id="rsvp_deadline"
+                  type="date"
+                  max={draft.wedding_date || undefined}
+                  value={draft.rsvp_deadline || ""}
+                  onChange={(event) => {
+                    const value = event.target.value;
+                    if (draft.wedding_date && value && value > draft.wedding_date) {
+                      toast.error("La date limite doit être avant ou égale au mariage.");
+                      return;
+                    }
+                    patch({ rsvp_deadline: value });
+                  }}
+                />
+              </div>
+            </section>
+          )}
+
           <section>
             <h3 className="font-heading text-[19px]">Édition directe</h3>
             <div className="mt-4">
@@ -375,7 +415,7 @@ function DesignPage() {
         <div className="order-1 lg:sticky lg:top-24 lg:order-2 lg:self-start">
           <p className="label-caps">Aperçu</p>
           <div className="mx-auto mt-3 w-full max-w-[240px]">
-            <SelectedModelPreview wedding={draft} phoneFrame onSelection={(item) => setSelection({
+            <SelectedModelPreview wedding={draft} rsvpEnabled={canManageRsvp} phoneFrame onSelection={(item) => setSelection({
               key: item.key,
               text: item.text,
               value: item.text,

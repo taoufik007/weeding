@@ -51,7 +51,10 @@ export default function PhoneInput({ id, value = "", onChange, placeholder = "6 
 
   const updateCode = (nextCode) => onChange(`${nextCode}${number ? ` ${number}` : ""}`);
   const updateNumber = (event) => {
-    const digits = event.target.value.replace(/[^0-9 ]/g, "").slice(0, 20);
+    let digits = event.target.value.replace(/[^0-9 ]/g, "").replace(/\s+/g, "").slice(0, 20);
+    const codeDigits = code.replace(/\D/g, "");
+    if (digits.startsWith(codeDigits) && digits.length > codeDigits.length + 7) digits = digits.slice(codeDigits.length);
+    if (code === "+212" && digits.startsWith("0") && digits.length >= 9) digits = digits.slice(1);
     onChange(`${code} ${digits}`.trim());
   };
 

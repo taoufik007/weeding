@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Plus, X } from "lucide-react";
+import { ArrowDown, ArrowUp, Plus, Trash2, X } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
@@ -40,6 +40,18 @@ export default function ModelConfigEditor({ modelId, draft, onWeddingChange, onM
 
   const removeScheduleRow = (index) => {
     onWeddingChange("schedule", schedule.filter((_, rowIndex) => rowIndex !== index));
+  };
+
+  const moveScheduleRow = (index, direction) => {
+    const targetIndex = index + direction;
+    if (targetIndex < 0 || targetIndex >= schedule.length) return;
+    const next = [...schedule];
+    [next[index], next[targetIndex]] = [next[targetIndex], next[index]];
+    onWeddingChange("schedule", next);
+  };
+
+  const clearSchedule = () => {
+    onWeddingChange("schedule", []);
   };
 
   const addScheduleRow = () => {
@@ -180,14 +192,34 @@ export default function ModelConfigEditor({ modelId, draft, onWeddingChange, onM
                                 onChange={(event) => updateSchedule(index, "title", event.target.value)}
                               />
                             </div>
-                            <button
-                              type="button"
-                              onClick={() => removeScheduleRow(index)}
-                              className="mt-6 shrink-0 text-muted-foreground hover:text-destructive"
-                              aria-label="Supprimer ce moment"
-                            >
-                              <X className="h-3.5 w-3.5" />
-                            </button>
+                            <div className="mt-1 flex shrink-0 items-center gap-1">
+                              <button
+                                type="button"
+                                onClick={() => moveScheduleRow(index, -1)}
+                                disabled={index === 0}
+                                className="rounded-sm border border-border p-1.5 text-muted-foreground disabled:opacity-30"
+                                aria-label="Monter ce moment"
+                              >
+                                <ArrowUp className="h-3.5 w-3.5" />
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => moveScheduleRow(index, 1)}
+                                disabled={index === schedule.length - 1}
+                                className="rounded-sm border border-border p-1.5 text-muted-foreground disabled:opacity-30"
+                                aria-label="Descendre ce moment"
+                              >
+                                <ArrowDown className="h-3.5 w-3.5" />
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => removeScheduleRow(index)}
+                                className="rounded-sm border border-border p-1.5 text-muted-foreground hover:border-destructive/40 hover:text-destructive"
+                                aria-label="Supprimer ce moment"
+                              >
+                                <X className="h-3.5 w-3.5" />
+                              </button>
+                            </div>
                           </div>
                           <Textarea
                             className="mt-2 min-h-16"
@@ -204,6 +236,7 @@ export default function ModelConfigEditor({ modelId, draft, onWeddingChange, onM
                         <p className="text-[12px] text-muted-foreground">Aucun moment dans le programme.</p>
                       )}
                       {schedule.length < (field.maxItems || 40) && (
+                        <div className="flex flex-wrap items-center gap-2">
                         <button
                           type="button"
                           onClick={addScheduleRow}
@@ -211,6 +244,16 @@ export default function ModelConfigEditor({ modelId, draft, onWeddingChange, onM
                         >
                           <Plus className="h-3.5 w-3.5" /> Ajouter un moment
                         </button>
+                        {schedule.length > 0 && (
+                          <button
+                            type="button"
+                            onClick={clearSchedule}
+                            className="inline-flex h-9 items-center gap-1.5 rounded-sm border border-destructive/30 px-3 text-[11.5px] uppercase tracking-[0.1em] text-destructive"
+                          >
+                            <Trash2 className="h-3.5 w-3.5" /> Tout supprimer
+                          </button>
+                        )}
+                        </div>
                       )}
                     </div>
                   );

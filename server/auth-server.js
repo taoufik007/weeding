@@ -11,7 +11,14 @@ import { registerWeddingRoutes } from "./wedding-routes.js";
 
 const app = express();
 app.disable("x-powered-by");
-app.use(express.json({ limit: "8mb" }));
+app.use(express.json({
+  limit: "8mb",
+  verify: (req, res, buffer) => { req.rawBody = Buffer.from(buffer); },
+}));
+app.use(express.urlencoded({
+  extended: false,
+  verify: (req, res, buffer) => { req.rawBody = Buffer.from(buffer); },
+}));
 app.use(cookieParser());
 app.set("trust proxy", 1);
 
@@ -37,9 +44,15 @@ const authLimiter = rateLimit({
   standardHeaders: "draft-8",
   legacyHeaders: false,
 });
+const paymentStatusLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 90,
+  standardHeaders: "draft-8",
+  legacyHeaders: false,
+});
 const publicRsvpLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
-  limit: 12,
+  limit: 120,
   standardHeaders: "draft-8",
   legacyHeaders: false,
 });
@@ -144,6 +157,26 @@ async function sendThemedEmail({ to, cc, subject, preheader, eyebrow, title, int
     text: themedEmailText({ eyebrow, title, intro, details, code, actionLabel, actionUrl, note }),
     html: themedEmailHtml({ preheader, eyebrow, title, intro, details, code, actionLabel, actionUrl, note }),
     attachments: logoAttachment,
+  });
+}
+
+async function sendActivationEmail({ email, name, packageName, durationMonths, modelName }) {
+  if (!smtpReady() || !email) return;
+  await sendThemedEmail({
+    to: email,
+    subject: "Votre accès The Unique Invite est activé",
+    preheader: "Votre compte est prêt. Votre faire-part vous attend.",
+    eyebrow: "Accès activé",
+    title: "Bienvenue chez The Unique Invite",
+    intro: `Bonjour ${name || ""}, votre paiement est confirmé et votre espace est maintenant actif.`,
+    details: [
+      ["Pack", packageName || "Pack actif"],
+      ["Durée", durationMonths ? `${durationMonths} mois` : "Selon votre abonnement"],
+      ["Modèle", modelName || "Modèle sélectionné"],
+    ],
+    actionLabel: "Accéder à mon espace",
+    actionUrl: new URL("/dashboard", process.env.APP_ORIGIN || "http://localhost:5173").href,
+    note: "Vous pouvez maintenant créer, personnaliser et publier votre faire-part.",
   });
 }
 
@@ -296,7 +329,31 @@ function setSessionCookie(res, token) {
   });
 }
 
+async function expireExpiredAccounts() {
+  const [expiredUsers] = await db.execute(
+    `SELECT u.id
+     FROM users u
+     JOIN (
+       SELECT user_id, MAX(access_expires_at) AS latest_expiration
+       FROM package_orders
+       WHERE status = 'approved' AND access_expires_at IS NOT NULL
+       GROUP BY user_id
+     ) po ON po.user_id = u.id
+     WHERE u.role <> 'admin'
+       AND u.account_status = 'approved'
+       AND po.latest_expiration <= UTC_TIMESTAMP()`,
+  );
+  if (!expiredUsers.length) return 0;
+
+  const ids = expiredUsers.map((row) => row.id);
+  const placeholders = ids.map(() => "?").join(",");
+  await db.execute(`UPDATE users SET account_status='blocked' WHERE role <> 'admin' AND account_status='approved' AND id IN (${placeholders})`, ids);
+  await db.execute(`DELETE FROM sessions WHERE user_id IN (${placeholders})`, ids);
+  return expiredUsers.length;
+}
+
 async function sessionUser(req) {
+  await expireExpiredAccounts();
   const token = req.cookies[SESSION_COOKIE];
   if (!token) return null;
   const [rows] = await db.execute(
@@ -425,14 +482,16 @@ app.post("/api/auth/registration/verify", authLimiter, async (req, res) => {
 app.post("/api/auth/registration/complete", authLimiter, async (req, res) => {
   const challengeId = String(req.body.challengeId || "");
   const verificationToken = String(req.body.verificationToken || "");
+  const paymentMethod = String(req.body.paymentMethod || "callback");
   const model = REGISTRATION_MODELS.find((item) => item.id === req.body.modelId);
-  if (!/^[0-9a-f-]{36}$/i.test(challengeId) || verificationToken.length < 40 || !model) {
+  if (!/^[0-9a-f-]{36}$/i.test(challengeId) || verificationToken.length < 40 || !model || !["gumroad", "whatsapp_transfer", "callback"].includes(paymentMethod)) {
     return res.status(400).json({ error: "La demande ou le modèle choisi est invalide." });
   }
 
   const connection = await db.getConnection();
   let newUser = null;
   let orderId = null;
+  let paymentResumeToken = null;
   let requestSummary = null;
   try {
     await connection.beginTransaction();
@@ -456,6 +515,7 @@ app.post("/api/auth/registration/complete", authLimiter, async (req, res) => {
 
     newUser = crypto.randomUUID();
     orderId = crypto.randomUUID();
+    paymentResumeToken = crypto.randomBytes(32).toString("base64url");
     const name = `${challenge.first_name} ${challenge.last_name}`.slice(0, 120);
     await connection.execute(
       `INSERT INTO users
@@ -476,11 +536,12 @@ app.post("/api/auth/registration/complete", authLimiter, async (req, res) => {
       durationMonths: packageItem.durationMonths,
       modelName: model.name,
       verificationMethod: challenge.verification_method,
+      paymentMethod,
     };
     await connection.execute(
-      `INSERT INTO package_orders (id, user_id, package_key, package_name, price_mad, duration_months, model_id)
-       VALUES (?, ?, ?, ?, ?, ?, ?)`,
-      [orderId, newUser, packageItem.key, packageItem.name, packageItem.priceMad, packageItem.durationMonths, model.id],
+      `INSERT INTO package_orders (id, user_id, package_key, package_name, price_mad, duration_months, model_id, payment_method, payment_resume_token_hash)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      [orderId, newUser, packageItem.key, packageItem.name, packageItem.priceMad, packageItem.durationMonths, model.id, paymentMethod, sha256(paymentResumeToken)],
     );
     await connection.execute("DELETE FROM registration_challenges WHERE id = ?", [challengeId]);
     await connection.commit();
@@ -502,7 +563,9 @@ app.post("/api/auth/registration/complete", authLimiter, async (req, res) => {
         subject: `Nouvelle demande ${requestSummary.packageName} à valider`,
         eyebrow: "Nouvelle réservation",
         title: `Récapitulatif ${requestSummary.packageName}`,
-        intro: "Une commande attend la validation du service client. Le client reçoit ce récapitulatif en copie.",
+        intro: requestSummary.paymentMethod === "gumroad"
+          ? "Une commande Gumroad attend la confirmation du paiement. Le client reçoit ce récapitulatif en copie."
+          : "Une commande attend le traitement du service client. Le client reçoit ce récapitulatif en copie.",
         details: [
           ["Nom", requestSummary.name],
           ["E-mail", requestSummary.email],
@@ -512,21 +575,168 @@ app.post("/api/auth/registration/complete", authLimiter, async (req, res) => {
           ["Prix", `${requestSummary.priceMad} DH`],
           ["Durée", `${requestSummary.durationMonths} mois`],
           ["Modèle", requestSummary.modelName],
+          ["Paiement", requestSummary.paymentMethod === "gumroad" ? "Gumroad (en attente de confirmation)" : requestSummary.paymentMethod === "whatsapp_transfer" ? "Virement via WhatsApp" : "Rappel par l'équipe"],
           ["Référence", orderId],
         ],
-        note: "La demande est en attente. Notre service client contactera le client sous 30 minutes.",
+        note: requestSummary.paymentMethod === "callback"
+          ? "La demande est en attente. Notre service client contactera le client sous 30 minutes."
+          : requestSummary.paymentMethod === "whatsapp_transfer"
+            ? "La demande est en attente du virement et de sa validation par l'équipe."
+            : "La demande Gumroad sera activée dès réception et vérification du paiement.",
       });
     } catch (error) {
       console.error("Impossible d'envoyer la notification de demande.", error);
     }
   }
-  return res.status(201).json({ success: true, status: "pending_approval" });
+  return res.status(201).json({ success: true, status: "pending_approval", orderId, paymentResumeToken });
+});
+
+app.post("/api/auth/payment/status", paymentStatusLimiter, async (req, res, next) => {
+  const orderId = String(req.body?.orderId || "");
+  const resumeToken = String(req.body?.paymentResumeToken || "");
+  if (!/^[0-9a-f-]{36}$/i.test(orderId) || resumeToken.length < 40) {
+    return res.status(400).json({ error: "La référence de paiement est invalide." });
+  }
+  try {
+    const [orders] = await db.execute(
+      `SELECT o.status, o.package_key, o.model_id, u.account_status
+       FROM package_orders o JOIN users u ON u.id=o.user_id
+       WHERE o.id=? AND o.payment_resume_token_hash=? LIMIT 1`,
+      [orderId, sha256(resumeToken)],
+    );
+    if (!orders[0]) return res.status(404).json({ error: "Commande introuvable." });
+    return res.json({
+      status: orders[0].status,
+      accountStatus: orders[0].account_status,
+      packageKey: orders[0].package_key,
+      modelId: orders[0].model_id,
+      approved: orders[0].status === "approved" && orders[0].account_status === "approved",
+    });
+  } catch (error) {
+    return next(error);
+  }
+});
+
+app.patch("/api/auth/payment/:orderId", authLimiter, async (req, res, next) => {
+  const resumeToken = String(req.body?.paymentResumeToken || "");
+  const packageItem = REGISTRATION_PACKAGES.find((item) => item.key === req.body?.packageKey);
+  const model = REGISTRATION_MODELS.find((item) => item.id === req.body?.modelId);
+  const paymentMethod = String(req.body?.paymentMethod || "");
+  if (!/^[0-9a-f-]{36}$/i.test(req.params.orderId) || resumeToken.length < 40 || !packageItem || !model || !["gumroad", "whatsapp_transfer", "callback"].includes(paymentMethod)) {
+    return res.status(400).json({ error: "La sélection de paiement est invalide." });
+  }
+
+  const connection = await db.getConnection();
+  try {
+    await connection.beginTransaction();
+    const [orders] = await connection.execute(
+      `SELECT o.id, o.user_id, o.status, u.account_status
+       FROM package_orders o JOIN users u ON u.id=o.user_id
+       WHERE o.id=? AND o.payment_resume_token_hash=? LIMIT 1 FOR UPDATE`,
+      [req.params.orderId, sha256(resumeToken)],
+    );
+    const order = orders[0];
+    if (!order) {
+      await connection.rollback();
+      return res.status(404).json({ error: "Commande introuvable." });
+    }
+    if (order.status !== "pending_approval" || order.account_status !== "pending") {
+      await connection.rollback();
+      return res.status(409).json({ error: "Cette commande est déjà confirmée et ne peut plus être modifiée." });
+    }
+    await connection.execute(
+      `UPDATE package_orders SET package_key=?, package_name=?, price_mad=?, duration_months=?, model_id=?, payment_method=? WHERE id=?`,
+      [packageItem.key, packageItem.name, packageItem.priceMad, packageItem.durationMonths, model.id, paymentMethod, order.id],
+    );
+    await connection.commit();
+    return res.json({ success: true, orderId: order.id, status: order.status });
+  } catch (error) {
+    await connection.rollback();
+    return next(error);
+  } finally {
+    connection.release();
+  }
+});
+
+app.post("/api/webhooks/gumroad", async (req, res, next) => {
+  const secret = process.env.GUMROAD_PING_SECRET;
+  if (!secret) return res.status(503).send("Gumroad Ping signing is not configured.");
+
+  const signature = String(req.get("X-Gumroad-Signature") || "");
+  const match = /^t=(\d+),v1=([a-f0-9]{64})$/i.exec(signature);
+  if (!match || Math.abs(Date.now() / 1000 - Number(match[1])) > 300) {
+    return res.status(400).send("Invalid or stale Gumroad signature.");
+  }
+  const expected = crypto.createHmac("sha256", secret).update(`${match[1]}.`).update(req.rawBody || Buffer.alloc(0)).digest();
+  const received = Buffer.from(match[2], "hex");
+  if (expected.length !== received.length || !crypto.timingSafeEqual(expected, received)) {
+    return res.status(400).send("Invalid Gumroad signature.");
+  }
+
+  const event = req.body || {};
+  if (event.test === "true" || event.test === true) return res.sendStatus(200);
+  const gumroadProducts = {
+    basic: process.env.GUMROAD_BASIC_PRODUCT_ID || "Q6PASTH3I8G0DHYL7dDCtA==",
+    standard: process.env.GUMROAD_STANDARD_PRODUCT_ID || "TjQNOQAkhgCSAiPsl7IfJQ==",
+    premium: process.env.GUMROAD_PREMIUM_PRODUCT_ID || "XNaezQ35XpLoED3ByUP7fg==",
+  };
+  const packageKey = Object.entries(gumroadProducts).find(([, productId]) => productId === event.product_id)?.[0];
+  if (event.resource_name !== "sale" || !packageKey || !event.sale_id || !event.email || event.refunded === "true" || event.refunded === true) {
+    return res.sendStatus(200);
+  }
+
+  const connection = await db.getConnection();
+  try {
+    await connection.beginTransaction();
+    const [orders] = await connection.execute(
+      `SELECT o.id, o.user_id, o.package_name, o.duration_months, o.model_id,
+              u.email, u.name
+       FROM package_orders o
+       JOIN users u ON u.id=o.user_id
+      WHERE LOWER(u.email)=LOWER(?) AND o.package_key=? AND o.payment_method='gumroad'
+         AND o.status='pending_approval'
+       ORDER BY o.created_at DESC LIMIT 1 FOR UPDATE`,
+      [String(event.email).trim(), packageKey],
+    );
+    const order = orders[0];
+    let activationRecipient = null;
+    if (order) {
+      await connection.execute(
+        `UPDATE package_orders SET status='approved', approved_at=UTC_TIMESTAMP(),
+         access_expires_at=DATE_ADD(UTC_TIMESTAMP(), INTERVAL duration_months MONTH), gumroad_sale_id=?
+         WHERE id=? AND status='pending_approval'`,
+        [String(event.sale_id).slice(0, 128), order.id],
+      );
+      await connection.execute("UPDATE users SET account_status='approved' WHERE id=? AND account_status='pending'", [order.user_id]);
+      activationRecipient = {
+        email: order.email,
+        name: order.name,
+        packageName: order.package_name,
+        durationMonths: order.duration_months,
+        modelName: REGISTRATION_MODELS.find((item) => item.id === order.model_id)?.name,
+      };
+    }
+    await connection.commit();
+    if (activationRecipient) {
+      try {
+        await sendActivationEmail(activationRecipient);
+      } catch (error) {
+        console.error("Impossible d'envoyer l'e-mail d'activation Gumroad.", error);
+      }
+    }
+    return res.sendStatus(200);
+  } catch (error) {
+    await connection.rollback();
+    return next(error);
+  } finally {
+    connection.release();
+  }
 });
 
 app.get("/api/admin/package-orders", requireAdmin, async (req, res, next) => {
   try {
     const [rows] = await db.execute(
-      `SELECT o.id, o.package_key, o.package_name, o.price_mad, o.duration_months, o.model_id, o.status, o.created_at,
+      `SELECT o.id, o.package_key, o.package_name, o.price_mad, o.duration_months, o.model_id, o.payment_method, o.status, o.created_at,
               u.id AS user_id, u.name, u.email, u.phone, u.verification_method
        FROM package_orders o JOIN users u ON u.id = o.user_id
        WHERE o.status = 'pending_approval' ORDER BY o.created_at ASC LIMIT 100`,
@@ -542,7 +752,7 @@ app.get("/api/admin/accounts", requireAdmin, async (req, res, next) => {
     const [rows] = await db.execute(
       `SELECT u.id, u.name, u.first_name, u.last_name, u.email, u.phone, u.role, u.account_status,
               u.verification_method, u.created_at, o.id AS order_id, o.package_key, o.package_name,
-              o.price_mad, o.duration_months, o.model_id, o.status AS order_status,
+              o.price_mad, o.duration_months, o.model_id, o.payment_method, o.status AS order_status,
               o.created_at AS order_created_at, o.approved_at, o.access_expires_at
        FROM users u
        LEFT JOIN package_orders o ON o.id = (
@@ -635,7 +845,7 @@ app.post("/api/admin/accounts/:userId/package", requireAdmin, async (req, res, n
   const connection = await db.getConnection();
   try {
     await connection.beginTransaction();
-    const [users] = await connection.execute("SELECT id, role, account_status FROM users WHERE id=? LIMIT 1 FOR UPDATE", [req.params.userId]);
+    const [users] = await connection.execute("SELECT id, name, email, role, account_status FROM users WHERE id=? LIMIT 1 FOR UPDATE", [req.params.userId]);
     const account = users[0];
     if (!account) {
       await connection.rollback();
@@ -646,7 +856,8 @@ app.post("/api/admin/accounts/:userId/package", requireAdmin, async (req, res, n
       return res.status(409).json({ error: "Le pack d’un administrateur ne peut pas être modifié depuis cette action." });
     }
 
-    const [orders] = await connection.execute("SELECT id,status FROM package_orders WHERE user_id=? ORDER BY created_at DESC LIMIT 1 FOR UPDATE", [req.params.userId]);
+    const [orders] = await connection.execute("SELECT id,status,model_id FROM package_orders WHERE user_id=? ORDER BY created_at DESC LIMIT 1 FOR UPDATE", [req.params.userId]);
+    const previousModelId = orders[0]?.model_id || null;
     let orderId = orders[0]?.id;
     if (orderId) {
       await connection.execute(
@@ -663,11 +874,40 @@ app.post("/api/admin/accounts/:userId/package", requireAdmin, async (req, res, n
     }
 
     await connection.execute("UPDATE users SET account_status='approved' WHERE id=?", [req.params.userId]);
-    await connection.execute(
-      "UPDATE weddings SET package_order_id=?,selected_model_id=?,template_id=? WHERE owner_id=?",
-      [orderId, model.id, model.templateId, req.params.userId],
+
+    const [weddings] = await connection.execute(
+      "SELECT id, selected_model_id FROM weddings WHERE owner_id=? LIMIT 1 FOR UPDATE",
+      [req.params.userId],
     );
+    const wedding = weddings[0] || null;
+    const oldModelId = wedding?.selected_model_id || previousModelId;
+    const modelChanged = Boolean(wedding && oldModelId && oldModelId !== model.id);
+
+    if (modelChanged) {
+      await connection.execute(
+        `UPDATE weddings SET
+          package_order_id=?, selected_model_id=?, template_id=?, model_settings='{}'
+         WHERE id=? AND owner_id=?`,
+        [orderId, model.id, model.templateId, wedding.id, req.params.userId],
+      );
+    } else if (wedding) {
+      await connection.execute(
+        "UPDATE weddings SET package_order_id=?,selected_model_id=?,template_id=? WHERE id=? AND owner_id=?",
+        [orderId, model.id, model.templateId, wedding.id, req.params.userId],
+      );
+    }
     await connection.commit();
+    try {
+      await sendActivationEmail({
+        email: account.email,
+        name: account.name,
+        packageName: packageItem.name,
+        durationMonths: packageItem.durationMonths,
+        modelName: model.name,
+      });
+    } catch (error) {
+      console.error("Impossible d'envoyer l'e-mail d'activation après modification du pack.", error);
+    }
     return res.json({ success: true, packageKey: packageItem.key, packageName: packageItem.name, modelId: model.id });
   } catch (error) {
     await connection.rollback();
@@ -789,17 +1029,11 @@ app.post("/api/admin/package-orders/:orderId/decision", requireAdmin, async (req
     connection.release();
   }
 
-  if (decision === "approve" && approvedUser.email_verified_at && smtpReady()) {
+  if (decision === "approve" && approvedUser.email_verified_at) {
     try {
-      await sendThemedEmail({
-        to: approvedUser.email,
-        subject: "Votre accès The Unique Invite est activé",
-        eyebrow: "Votre réservation",
-        title: "Votre accès est activé",
-        intro: `Bonjour ${approvedUser.name}, votre demande a été approuvée. Vous pouvez maintenant retrouver votre espace The Unique Invite.`,
-        actionLabel: "Accéder à mon compte",
-        actionUrl: new URL("/login", process.env.APP_ORIGIN || "http://localhost:5173").href,
-        note: "La durée de votre accès est celle indiquée dans votre récapitulatif de commande.",
+      await sendActivationEmail({
+        email: approvedUser.email,
+        name: approvedUser.name,
       });
     } catch (error) {
       console.error("Impossible d'envoyer l'avis d'approbation.", error);
@@ -999,6 +1233,15 @@ const [existingOrderColumns] = await db.query("SHOW COLUMNS FROM package_orders"
 if (!existingOrderColumns.some((column) => column.Field === "access_expires_at")) {
   await db.query("ALTER TABLE package_orders ADD COLUMN access_expires_at DATETIME NULL AFTER approved_at");
 }
+if (!existingOrderColumns.some((column) => column.Field === "payment_method")) {
+  await db.query("ALTER TABLE package_orders ADD COLUMN payment_method ENUM('gumroad', 'whatsapp_transfer', 'callback') NOT NULL DEFAULT 'callback' AFTER model_id");
+}
+if (!existingOrderColumns.some((column) => column.Field === "gumroad_sale_id")) {
+  await db.query("ALTER TABLE package_orders ADD COLUMN gumroad_sale_id VARCHAR(128) NULL UNIQUE AFTER payment_method");
+}
+if (!existingOrderColumns.some((column) => column.Field === "payment_resume_token_hash")) {
+  await db.query("ALTER TABLE package_orders ADD COLUMN payment_resume_token_hash CHAR(64) NULL AFTER gumroad_sale_id");
+}
 await db.query("UPDATE package_orders SET access_expires_at = DATE_ADD(COALESCE(approved_at, created_at), INTERVAL duration_months MONTH) WHERE status = 'approved' AND access_expires_at IS NULL");
 const [existingWeddingColumns] = await db.query("SHOW COLUMNS FROM weddings");
 const existingWeddingColumnNames = new Set(existingWeddingColumns.map((column) => column.Field));
@@ -1010,6 +1253,11 @@ const [weddingIndexes] = await db.query("SHOW INDEX FROM weddings");
 if (!weddingIndexes.some((index) => index.Key_name === "uq_weddings_package_order")) {
   await db.query("CREATE UNIQUE INDEX uq_weddings_package_order ON weddings (package_order_id)");
 }
+await expireExpiredAccounts();
+const expirationTimer = setInterval(() => {
+  expireExpiredAccounts().catch((error) => console.error("Expiration automatique des comptes impossible:", error));
+}, 15 * 60 * 1000);
+expirationTimer.unref?.();
 await db.query(`UPDATE weddings w
   JOIN package_orders po
     ON po.user_id=w.owner_id

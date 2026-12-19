@@ -10,6 +10,7 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500;1,600&family=Lato:ital,wght@0,400;0,700;1,400&display=swap">
 <link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="apercu.css">
+  <link rel="stylesheet" href="../shared/rsvp.css">
 </head>
 <body>
 <main id="stage" aria-label="Invitation au mariage de Sarah et Yanis">
@@ -33,11 +34,11 @@
           <span class="date reveal" data-bind="c.dateCaps" style="--d:2900ms">26.06.2027</span>
           <span class="gold-line" aria-hidden="true"></span>
         </div>
-        <p class="t-caps reveal" style="--d:3200ms">Samedi · 15 h 30</p>
+        <p class="t-caps reveal" style="--d:3200ms">À <span data-bind="c.hours">15 h 30</span></p>
         <p class="venue reveal" data-bind="c.venue" style="--d:3600ms">Domaine de Kerlann</p>
-        <p class="t-caps wide reveal" style="--d:3900ms">Carnac · Morbihan</p>
+        <p class="t-caps wide reveal" data-bind="c.cityLine" style="--d:3900ms">Carnac · Morbihan</p>
         <span class="divider" aria-hidden="true"></span>
-        <p class="t-note reveal" style="--d:4400ms">Merci de confirmer votre présence avant le <span class="rsvp-date"></span></p>
+        <p class="t-note reveal rsvp-copy" data-rsvp-deadline style="--d:4400ms"><span data-t="rsvp.coverDeadline">Merci de confirmer votre présence avant le</span> <span class="rsvp-date" data-bind="c.rsvpBy"></span></p>
       </div>
       <div class="scroll-cue reveal" style="--d:5200ms" aria-hidden="true">
         <span>Faites défiler</span>
@@ -49,7 +50,7 @@
     <section class="block tone-a">
       <svg class="ornament" aria-hidden="true" width="64" height="12" viewBox="0 0 64 12" fill="none" stroke="#b8955a" stroke-width="1"><path d="M0 6h24M40 6h24"/><path d="M32 1l5 5-5 5-5-5z"/></svg>
       <h2>Le grand jour approche</h2>
-      <p class="sub">Samedi 26 juin 2027, 15 h 30</p>
+      <p class="sub">Le <span data-bind="c.dateCaps">26 juin 2027</span>, à <span data-bind="c.hours">15 h 30</span></p>
       <div id="countdown" class="countdown" role="timer">
         <div class="cd"><span class="cd-v" id="cd-d">0</span><span class="cd-l" id="cd-dl">jours</span></div>
         <div class="cd"><span class="cd-v" id="cd-h">00</span><span class="cd-l">heures</span></div>
@@ -59,13 +60,20 @@
       <p id="cd-done" class="cd-done" hidden>C'est le grand jour !</p>
     </section>
 
-    <!-- 3. Photo à gratter -->
+    <!-- 3. Programme dynamique -->
+    <section id="programme-section" class="block tone-a" hidden>
+      <svg class="ornament" aria-hidden="true" width="64" height="12" viewBox="0 0 64 12" fill="none" stroke="#b8955a" stroke-width="1"><path d="M0 6h24M40 6h24"/><path d="M32 1l5 5-5 5-5-5z"/></svg>
+      <h2>Programme de la journée</h2>
+      <div id="programme-list" class="programme-list"></div>
+    </section>
+
+    <!-- 4. Photo à gratter -->
     <section class="block tone-b">
       <svg class="ornament" aria-hidden="true" width="64" height="12" viewBox="0 0 64 12" fill="none" stroke="#b8955a" stroke-width="1"><path d="M0 6h24M40 6h24"/><path d="M32 1l5 5-5 5-5-5z"/></svg>
       <h2>Un petit secret</h2>
       <p class="sub">Grattez l'image du bout du doigt</p>
-      <div class="scratch-card">
-        <img id="couple" class="couple" src="images/photo-maries.jpg" alt="Sarah et Yanis">
+      <div class="scratch-card slot" data-photo="photo-maries.jpg">
+        <img id="couple" class="couple" data-photo-target data-default-src="images/photo-maries.jpg" alt="Sarah et Yanis" hidden>
         <div id="couple-empty" class="couple-empty" hidden>Ajoutez images/photo-maries.jpg</div>
         <canvas id="scratch" class="scratch" role="img" aria-label="Zone à gratter pour découvrir la photo des mariés"></canvas>
       </div>
@@ -75,21 +83,48 @@
     <!-- 4. Réponse (RSVP) -->
     <section class="block tone-a">
       <svg class="ornament" aria-hidden="true" width="64" height="12" viewBox="0 0 64 12" fill="none" stroke="#b8955a" stroke-width="1"><path d="M0 6h24M40 6h24"/><path d="M32 1l5 5-5 5-5-5z"/></svg>
-      <h2>Serez-vous des nôtres ?</h2>
-      <p class="sub">Merci de répondre avant le <span class="rsvp-date"></span></p>
+      <h2 data-t="rsvp.titre">Serez-vous des nôtres ?</h2>
+      <p class="sub" data-rsvp-deadline><span data-t="rsvp.deadlineText">Merci de répondre avant le</span> <span class="rsvp-date" data-bind="c.rsvpBy"></span></p>
       <form id="rsvp" class="rsvp" novalidate>
-        <div class="row">
-          <label for="rsvp-name">Nom et prénom</label>
-          <input id="rsvp-name" name="nom" class="field" type="text" autocomplete="name">
-        </div>
         <fieldset class="row">
-          <legend>Votre réponse</legend>
-          <label class="choice"><input type="radio" name="presence" value="oui"> Avec joie, je serai là</label>
-          <label class="choice"><input type="radio" name="presence" value="non"> Je ne pourrai pas venir</label>
+          <legend data-t="rsvp.question">Serez-vous des nôtres ?</legend>
+          <label class="choice"><input type="radio" name="presence" value="oui" required> <span data-t="rsvp.oui">Avec joie, je serai là</span></label>
+          <label class="choice"><input type="radio" name="presence" value="non" required> <span data-t="rsvp.non">Je ne pourrai pas venir</span></label>
         </fieldset>
-        <div id="yes-fields" class="yes-fields" hidden>
+        <div class="row">
+          <label for="rsvp-name" data-t="rsvp.nom">Nom complet</label>
+          <input id="rsvp-name" name="full_name" class="field" type="text" autocomplete="name" required>
+        </div>
+        <div class="row">
+          <label for="rsvp-phone">Numéro de téléphone</label>
+          <div class="unique-rsvp-input-wrap">
+            <select id="rsvp-phone-code" name="phone_code" class="unique-rsvp-phone-code" aria-label="Indicatif téléphonique">
+              <option value="+212">+212</option><option value="+33">+33</option><option value="+1">+1</option><option value="+34">+34</option><option value="+32">+32</option><option value="+41">+41</option><option value="+971">+971</option><option value="+966">+966</option>
+            </select>
+            <input id="rsvp-phone" name="phone" class="field" type="tel" inputmode="tel" autocomplete="tel" placeholder="6 12 34 56 78" required>
+          </div>
+        </div>
+        <div class="row">
+          <label for="rsvp-email">Adresse mail</label>
+          <input id="rsvp-email" name="email" class="field" type="email" autocomplete="email" placeholder="nom@example.com" required>
+        </div>
+        <div class="row unique-rsvp-location-row">
           <div class="row">
-            <label for="rsvp-count">Nombre de personnes</label>
+            <label for="rsvp-postal">Code postal</label>
+            <input id="rsvp-postal" name="postal_code" class="field" type="text" autocomplete="postal-code" required>
+          </div>
+          <div class="row">
+            <label for="rsvp-city">Ville</label>
+            <input id="rsvp-city" name="city" class="field" type="text" autocomplete="address-level2" required>
+          </div>
+        </div>
+        <div class="row">
+          <label for="rsvp-country">Pays</label>
+          <input id="rsvp-country" name="country" class="field" type="text" autocomplete="country-name" value="Maroc" required>
+        </div>
+        <div id="yes-fields" class="yes-fields">
+          <div class="row">
+            <label for="rsvp-count" data-t="rsvp.nombre">Nombre de personnes</label>
             <select id="rsvp-count" name="personnes" class="field">
               <option value="1">1 personne</option>
               <option value="2" selected>2 personnes</option>
@@ -98,17 +133,13 @@
               <option value="5">5 personnes</option>
             </select>
           </div>
-          <div class="row">
-            <label for="rsvp-diet">Régime ou allergies</label>
-            <input id="rsvp-diet" name="regime" class="field" type="text" placeholder="Végétarien, sans gluten…">
-          </div>
         </div>
         <div class="row">
-          <label for="rsvp-msg">Un mot pour les mariés</label>
+          <label for="rsvp-msg" data-t="rsvp.message">Un mot pour les mariés</label>
           <textarea id="rsvp-msg" name="message" class="field"></textarea>
         </div>
         <p id="rsvp-err" class="err" role="alert" hidden></p>
-        <button type="submit" class="submit">Envoyer ma réponse</button>
+        <button type="submit" class="submit" data-t="rsvp.envoyer">Envoyer ma réponse</button>
       </form>
       <div id="thanks" class="thanks" role="status" hidden>
         <p id="thanks-title" class="thanks-title"></p>
@@ -147,6 +178,7 @@
 </main>
 <script src="config.js"></script>
 <script src="../shared/model-bridge.js"></script>
+<script src="../shared/rsvp-client.js"></script>
 <script src="script.js"></script>
 <script src="apercu.js"></script>
 </body>

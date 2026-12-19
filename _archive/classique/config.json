@@ -1,0 +1,35 @@
+{
+  "configVersion": 1,
+  "modelId": "classique",
+  "name": "Classique",
+  "dimensions": { "width": 390, "height": 844 },
+  "features": { "rsvp": true, "rsvpFields": ["full_name","email","phone","address_line","postal_code","city","country","status","party_size","message"] },
+  "sections": {
+    "hero": { "label": "Couverture", "optional": false },
+    "venue": { "label": "Lieu", "optional": false },
+    "programme": { "label": "Programme", "optional": false, "dynamic": true, "maxItems": 40 },
+    "dress": { "label": "Tenue", "optional": true },
+    "rsvp": { "label": "RSVP", "optional": false, "untouched": true }
+  },
+  "fields": [
+    { "key": "partner_one", "domKey": "text.names", "storage": "wedding", "type": "text", "label": "Prénom 1", "section": "hero", "maxLength": 80, "required": true },
+    { "key": "partner_two", "domKey": "text.names", "storage": "wedding", "type": "text", "label": "Prénom 2", "section": "hero", "maxLength": 80, "required": true },
+    { "key": "wedding_date", "domKey": "text.date", "storage": "wedding", "type": "date", "label": "Date", "section": "venue", "maxLength": 10, "required": true },
+    { "key": "ceremony_time", "domKey": "text.hours", "storage": "wedding", "type": "text", "label": "Heure", "section": "venue", "maxLength": 40, "required": false },
+    { "key": "venue_name", "domKey": "text.venue", "storage": "wedding", "type": "text", "label": "Lieu", "section": "venue", "maxLength": 120, "required": true },
+    { "key": "venue_city", "domKey": "text.city", "storage": "wedding", "type": "text", "label": "Ville", "section": "venue", "maxLength": 80, "required": true },
+    { "key": "schedule", "domKey": "programme", "storage": "wedding", "type": "schedule", "label": "Programme", "section": "programme", "maxItems": 40, "required": false,
+      "rowFields": [
+        { "key": "time", "label": "Heure", "maxLength": 40, "required": false },
+        { "key": "title", "label": "Moment", "maxLength": 120, "required": false },
+        { "key": "description", "label": "Description", "maxLength": 500, "required": false }
+      ]
+    },
+    { "key": "dress_code", "domKey": "dress.code", "storage": "wedding", "type": "text", "label": "Tenue", "section": "dress", "maxLength": 180, "required": false },
+    { "key": "dress_code_note", "domKey": "dress.note", "storage": "wedding", "type": "textarea", "label": "Précisions", "section": "dress", "maxLength": 500, "required": false }
+  ],
+  "photos": [],
+  "allowedColors": [],
+  "allowedFonts": [],
+  "calculated": ["countdown", "combinedNames", "formattedDate"]
+}

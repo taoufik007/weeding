@@ -28,17 +28,9 @@
 
   var comp = window.MOTEUR.start(window.Component, {});
 
-  // Envoi des réponses (facultatif) : adresse dans config.js -> rsvp.adresseReponses
-  var url = C.rsvp && C.rsvp.adresseReponses;
-  if (url) {
+  var slug = new URLSearchParams(window.location.search).get('slug') || '';
+  if (slug) {
     var submit = comp.submit.bind(comp);
-    comp.submit = function (e) {
-      submit(e);
-      var s = comp.state;
-      if (!s.rSent) return;
-      fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
-        body: JSON.stringify({ nom: s.rName || '', presence: s.rAtt || '', personnes: s.rAtt === 'oui' ? (s.people || 1) : 0, message: s.rMsg || '' }) })
-        .catch(function () { comp.setState({ rSent: false, rErr: 'L’envoi n’a pas abouti. Vérifiez votre connexion et réessayez.' }); });
-    };
+    comp.submit = function (e) { submit(e); };
   }
 })();

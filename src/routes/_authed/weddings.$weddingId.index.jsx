@@ -22,6 +22,7 @@ function OverviewPage() {
   const { weddingId } = Route.useParams();
   const { user } = useAuth();
   const canManageGuests = user?.role === "admin" || hasPackageFeature(user?.packageKey, "standard");
+  const canManageRsvp = user?.role === "admin" || ["standard", "premium"].includes(user?.packageKey);
   const { wedding } = useWedding(weddingId);
   const [stats, setStats] = useState(null);
   const [recent, setRecent] = useState([]);
@@ -139,7 +140,7 @@ function OverviewPage() {
           <div className="mx-auto w-full max-w-[240px]">
             {wedding ? (
               wedding.selected_model_id ? (
-                <SelectedModelPreview wedding={wedding} />
+                <SelectedModelPreview wedding={wedding} rsvpEnabled={canManageRsvp} />
               ) : (
                 <InvitationCard wedding={wedding} />
               )

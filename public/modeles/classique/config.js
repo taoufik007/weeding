@@ -57,11 +57,11 @@ window.INVITATION = {
     titre: 'La journée',
     sousTitre: ['Une journée à célébrer,', 'du premier bonjour à la dernière danse.'],
     etapes: [
-      ['[heure]', 'Accueil', 'Arrivée des invités et premiers sourires.'],
+      ['15 h 00', 'Accueil', 'Arrivée des invités et premiers sourires.'],
       ['15 h 30', 'Cérémonie', 'Le moment de nous dire oui.'],
-      ['[heure]', 'Cocktail', 'Un verre pour trinquer ensemble.'],
-      ['[heure]', 'Dîner', 'Un dîner joyeux, entre toasts et éclats de rire.'],
-      ['[heure]', 'Soirée dansante', 'Place à la fête, jusque tard dans la nuit.']
+      ['18 h 30', 'Cocktail', 'Un verre pour trinquer ensemble.'],
+      ['20 h 30', 'Dîner', 'Un dîner joyeux, entre toasts et éclats de rire.'],
+      ['23 h 00', 'Soirée dansante', 'Place à la fête, jusque tard dans la nuit.']
     ]
   },
 
@@ -76,7 +76,7 @@ window.INVITATION = {
   // ── Formulaire de réponse ─────────────────────────────────────────
   rsvp: {
     titre: 'RSVP',
-    texte: 'Rien ne nous rendrait plus heureux que de célébrer ce jour entourés de ceux que nous aimons. Merci de nous répondre avant le [date].',
+    texte: 'Rien ne nous rendrait plus heureux que de célébrer ce jour entourés de ceux que nous aimons. Merci de nous répondre avant le 1 juin 2027.',
     nom: 'Votre nom', nomExemple: 'Nom et prénom',
     presence: 'Serez-vous présent(e) ?', oui: 'Avec joie', non: 'À regret',
     accompagne: 'Serez-vous accompagné(e) ?', accompagneOui: 'Oui, avec plaisir', accompagneNon: 'Je viens seul(e)',
@@ -94,9 +94,6 @@ window.INVITATION = {
     merciNon: 'Vous nous manquerez. Merci d’avoir pris le temps de répondre.',
     modifier: 'Modifier ma réponse',
 
-    // Adresse qui reçoit les réponses (laisser vide = rien n'est envoyé).
-    // Ex. un formulaire Formspree : 'https://formspree.io/f/abcdwxyz'
-    adresseReponses: ''
   },
 
   // ── Pied de page ──────────────────────────────────────────────────

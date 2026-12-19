@@ -36,13 +36,8 @@ et modifiez les valeurs entre guillemets :
 
 3. Recevoir les réponses du formulaire
 --------------------------------------
-Par défaut, le formulaire affiche un remerciement mais N'ENVOIE RIEN.
-Pour recevoir les réponses, créez un formulaire gratuit sur un service
-comme Formspree (formspree.io), copiez l'adresse qu'il vous donne
-(du type https://formspree.io/f/abcdwxyz) et collez-la dans config.js :
-    adresseReponses: 'https://formspree.io/f/abcdwxyz',
-Chaque réponse vous sera alors envoyée (nom, présence, nombre de
-personnes, régime, message).
+Les réponses sont enregistrées dans la liste Invités de l'application.
+Le formulaire utilise l'API RSVP centrale; aucune adresse externe n'est requise.
 
 4. Mettre l'invitation en ligne
 -------------------------------

@@ -64,9 +64,10 @@ function InvitationPage() {
   }
 
   const luxe = wedding.theme?.variant === "luxe";
+  const rsvpEnabled = wedding.rsvp_enabled === true;
 
   if (luxe && !wedding.selected_model_id) {
-    const rsvpBlock = guest ? <ThankYou guest={guest} wedding={wedding} /> : <RsvpForm wedding={wedding} slug={slug} onSubmitted={setGuest} variant="plain" />;
+    const rsvpBlock = !rsvpEnabled ? null : guest ? <ThankYou guest={guest} wedding={wedding} /> : <RsvpForm wedding={wedding} slug={slug} onSubmitted={setGuest} variant="plain" />;
     return (
       <div className="min-h-screen" style={{ background: wedding.theme?.colors?.bg }}>
         <LuxeInvitation wedding={wedding} guestName={guest?.full_name} withGate>

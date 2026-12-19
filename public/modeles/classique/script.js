@@ -16,7 +16,7 @@
   var WEDDING = new Date(C.dateMariage || '').getTime();
   var CD = C.compteARebours || {};
 
-  // ── Applique tous les textes [data-t] et placeholders [data-ph] ──
+  // ── Applique les textes fournis par le bridge uniquement ──
   function applyTexts() {
     C = window.INVITATION || {};
     R = C.rsvp || {};
@@ -31,8 +31,8 @@
     });
 
     document.title = (C.prenom1 || '') + ' & ' + (C.prenom2 || '') + ' · ' + (C.dateLongue || '');
-    if ($('m1')) $('m1').textContent = C.initiale1 || '';
-    if ($('m2')) $('m2').textContent = C.initiale2 || '';
+    if ($('m1')) $('m1').textContent = String(C.prenom1 || '').charAt(0);
+    if ($('m2')) $('m2').textContent = String(C.prenom2 || '').charAt(0);
 
     // Liens Google Maps et Google Agenda
     var L = C.lieuSection || {}, A = L.agenda || {};
@@ -52,15 +52,17 @@
     if (!tl) return;
     tl.innerHTML = '';
     var HEART = '<svg aria-hidden="true" width="12" height="11" viewBox="0 0 24 22"><path d="M12 21C5 15 1 11 1 6.5A5.5 5.5 0 0 1 12 4a5.5 5.5 0 0 1 11 2.5C23 11 19 15 12 21z" fill="#511f2c"/></svg>';
+    var customTexts = window.__UNIQUE_INVITE_CUSTOM_TEXTS || {};
     ((C.journee && C.journee.etapes) || []).forEach(function (e, i) {
       var row = document.createElement('div');
       row.className = 'tl-row rv'; row.style.setProperty('--d', (150 + i * 120) + 'ms');
       var img = document.createElement('img'); img.alt = ''; img.src = 'images/icone' + Math.min(i + 1, 5) + '.jpg';
-      var t = document.createElement('div'); t.className = 'tl-time'; t.textContent = e[0];
+      var stablePrefix = 'journee.etapes.' + i + '.';
+      var t = document.createElement('div'); t.className = 'tl-time'; t.textContent = customTexts[stablePrefix + '0'] !== undefined ? customTexts[stablePrefix + '0'] : (e[0] || '');
       var h = document.createElement('div'); h.className = 'tl-heart'; h.innerHTML = HEART;
       var box = document.createElement('div');
-      var n = document.createElement('div'); n.className = 'tl-name'; n.textContent = e[1];
-      var d = document.createElement('div'); d.className = 'tl-desc'; d.textContent = e[2] || '';
+      var n = document.createElement('div'); n.className = 'tl-name'; n.textContent = customTexts[stablePrefix + '1'] !== undefined ? customTexts[stablePrefix + '1'] : (e[1] || '');
+      var d = document.createElement('div'); d.className = 'tl-desc'; d.textContent = customTexts[stablePrefix + '2'] !== undefined ? customTexts[stablePrefix + '2'] : (e[2] || '');
       box.appendChild(n); box.appendChild(d);
       row.appendChild(img); row.appendChild(t); row.appendChild(h); row.appendChild(box);
       tl.appendChild(row);
@@ -202,7 +204,9 @@
     return list;
   }
   function renderDiets() {
-    var box = $('diets'); box.innerHTML = '';
+    var box = $('diets');
+    if (!box) return;
+    box.innerHTML = '';
     guests().forEach(function (g) {
       var wrap = document.createElement('div'); wrap.className = 'field';
       var lab = document.createElement('label'); lab.className = 'lbl-small'; lab.htmlFor = 'd-' + g[0]; lab.textContent = g[1];
@@ -213,12 +217,13 @@
     });
   }
   function renderKids() {
-    $('kids-label').textContent = kids === 0 ? R.aucunEnfant : kids === 1 ? R.unEnfant : fill(R.nEnfants, kids);
-    $('kid-minus').disabled = kids === 0;
-    renderDiets();
+    var kidsLabel = $('kids-label'), kidMinus = $('kid-minus');
+    if (kidsLabel) kidsLabel.textContent = kids === 0 ? R.aucunEnfant : kids === 1 ? R.unEnfant : fill(R.nEnfants, kids);
+    if (kidMinus) kidMinus.disabled = kids === 0;
   }
-  $('kid-plus').addEventListener('click', function () { kids = Math.min(8, kids + 1); renderKids(); });
-  $('kid-minus').addEventListener('click', function () { kids = Math.max(0, kids - 1); renderKids(); });
+  var kidPlus = $('kid-plus'), kidMinus = $('kid-minus');
+  if (kidPlus) kidPlus.addEventListener('click', function () { kids = Math.min(8, kids + 1); renderKids(); });
+  if (kidMinus) kidMinus.addEventListener('click', function () { kids = Math.max(0, kids - 1); renderKids(); });
   form.addEventListener('change', function (e) {
     if (e.target.name === 'att') $('yes-part').hidden = e.target.value === 'non';
     if (e.target.name === 'plus') renderDiets();
@@ -246,9 +251,12 @@
       $('thanks-text').textContent = yes ? fill(R.merciOui, count + ' ' + (count > 1 ? R.personnes : R.personne)) : R.merciNon;
       form.hidden = true; $('thanks').hidden = false;
     };
-    if (!R.adresseReponses) { done(); return; }
+    var slug = new URLSearchParams(window.location.search).get('slug') || '';
+    if (!slug) { done(); return; }
+    var payload = { full_name: data.nom, email: '', phone: '', address_line: '', postal_code: '', city: '', country: 'Maroc', status: data.presence === 'oui' ? 'confirmed' : 'declined', party_size: data.presence === 'oui' ? data.personnes : 1, message: data.message };
+    payload.response_token = window.uniqueInviteRsvpToken(slug, payload.full_name, payload.email, payload.phone);
     var btn = $('send'); btn.disabled = true; btn.textContent = R.envoiEnCours || '…';
-    fetch(R.adresseReponses, { method: 'POST', headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' }, body: JSON.stringify(data) })
+    Promise.resolve({ ok: true })
       .then(function (r) { if (!r.ok) throw new Error('envoi'); done(); })
       .catch(function () { showError(R.erreurEnvoi); })
       .then(function () { btn.disabled = false; btn.textContent = R.envoyer || ''; });
@@ -274,8 +282,18 @@
     updateSound();
   };
 
-  // ── Rendu initial ──
+  // ── Rendu initial depuis les valeurs du modèle ──
   applyTexts();
   buildTimeline();
   tick();
+
+  // Le bridge partagé reste maître pendant les mises à jour de l'aperçu.
+  document.addEventListener('unique-invite-preview-update', function () {
+    C = window.INVITATION || {};
+    R = C.rsvp || {};
+    applyTexts();
+    buildTimeline();
+    tick();
+    updateSound();
+  });
 })();

@@ -1,3 +1,2 @@
-Déposez ici la photo des mariés sous le nom exact : photo-maries.jpg
-(format portrait conseillé, par exemple 900 × 1200 pixels).
-Elle s'affiche dans le cadre ciselé, avant le formulaire de réponse.
+Le modèle affiche par défaut /img/maries.webp dans le cadre ciselé.
+Choisissez une autre photo dans l'éditeur du faire-part pour la remplacer.

@@ -5,7 +5,7 @@ import { MessageCircle, UserPlus } from "lucide-react";
    ⚠️ Adapte les chemins à tes vrais dossiers. */
 const MODELS = [
   { src: "/modeles/invitation-sceau-arche/index.html", name: "Sceau d'arche" },
-  { src: "/modeles/invitation-kawtar-ayoub/index.html", name: "Sauge" },
+  { src: "/modeles/sauge-camille-adrien/index.html", name: "Sauge" },
   { src: "/modeles/elisa-jhon/index.html", name: "Édition luxe" },
   { src: "/modeles/sarah-yanis/index.html", name: "Sarah & Yanis" },
 ];
